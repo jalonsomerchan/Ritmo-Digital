@@ -2,10 +2,10 @@ import { Component, HostListener, OnDestroy, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { AuthService } from './auth.service';
 import { AlexaLogs } from './alexa-logs';
-import { LibraryItemType, LibraryStatistics, MusicApiService, MusicRadio, QueueItem, RandomPreference, SearchEntity, SearchTrack } from './music-api.service';
+import { LibraryItemType, LibraryStatistics, MusicApiService, MusicRadio, Podcast, PodcastEpisode, QueueItem, RandomPreference, SearchEntity, SearchTrack } from './music-api.service';
 
 type SearchType = 'all' | 'track' | 'artist' | 'album' | 'playlist' | 'genre';
-type MainView = 'home' | 'search' | 'artists' | 'albums' | 'album' | 'radios' | 'stats' | 'queue' | 'logs';
+type MainView = 'home' | 'search' | 'artists' | 'albums' | 'album' | 'radios' | 'podcasts' | 'stats' | 'queue' | 'logs';
 
 @Component({
   selector: 'app-root',
@@ -23,6 +23,11 @@ export class App implements OnDestroy {
   readonly albums = signal<SearchEntity[]>([]);
   readonly preferences = signal<Record<string, RandomPreference>>({});
   readonly radios = signal<MusicRadio[]>([]);
+  readonly podcasts = signal<Podcast[]>([]);
+  readonly podcastEpisodes = signal<PodcastEpisode[]>([]);
+  readonly podcastUrl = signal('');
+  readonly podcastLoading = signal(false);
+  readonly selectedPodcast = signal<number | null>(null);
   readonly statistics = signal<LibraryStatistics | null>(null);
   readonly statisticsLoading = signal(false);
   readonly radioSearch = signal('');
@@ -332,6 +337,34 @@ export class App implements OnDestroy {
 
   isExcluded(type: LibraryItemType, id: string | undefined, field: 'exclude_group_random' | 'exclude_random'): boolean {
     return id ? Boolean(this.preferences()[`${type}:${id}`]?.[field]) : false;
+  }
+
+  async openPodcasts(): Promise<void> {
+    this.view.set('podcasts');
+    await this.loadPodcasts();
+  }
+  private async loadPodcasts(): Promise<void> {
+    this.podcastLoading.set(true);
+    try { const result = await this.api.getPodcasts(); this.podcasts.set(result.items); this.podcastEpisodes.set(result.episodes); }
+    catch (error) { this.error.set(this.apiMessage(error)); }
+    finally { this.podcastLoading.set(false); }
+  }
+  async addPodcast(): Promise<void> {
+    const url = this.podcastUrl().trim(); if (!url || this.busy()) return;
+    this.busy.set(true); this.error.set('');
+    try { await this.api.addPodcast(url); this.podcastUrl.set(''); await this.loadPodcasts(); this.notice.set('Podcast añadido.'); }
+    catch (error) { this.error.set(this.apiMessage(error)); }
+    finally { this.busy.set(false); }
+  }
+  async deletePodcast(podcast: Podcast): Promise<void> {
+    if (!window.confirm(`¿Eliminar «${podcast.title}»? Sus episodios dejarán de estar disponibles en la cola de Alexa.`)) return;
+    this.busy.set(true); this.error.set('');
+    try { await this.api.deletePodcast(podcast.id); this.selectedPodcast.set(null); await this.loadPodcasts(); }
+    catch (error) { this.error.set(this.apiMessage(error)); }
+    finally { this.busy.set(false); }
+  }
+  async queuePodcastEpisode(episode: PodcastEpisode): Promise<void> {
+    await this.updateEntityQueue(() => this.api.addPodcastEpisode(episode.id), `«${episode.title}» añadido a la cola`);
   }
 
   async openRadios(): Promise<void> {

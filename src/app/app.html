@@ -76,6 +76,7 @@
         <button [class.active]="view() === 'search'" (click)="openSearch()"><span class="nav-icon search-icon">⌕</span><span>Buscar</span></button>
         <button [class.active]="view() === 'artists'" (click)="openArtists()"><span class="nav-icon">♬</span><span>Artistas</span></button>
         <button [class.active]="view() === 'albums' || view() === 'album'" (click)="openAlbums()"><span class="nav-icon">▦</span><span>Álbumes</span></button>
+        <button [class.active]="view() === 'podcasts'" (click)="openPodcasts()"><span class="nav-icon">◉</span><span>Podcasts</span></button>
         <button [class.active]="view() === 'radios'" (click)="openRadios()"><span class="nav-icon">◉</span><span>Radios</span></button>
         <button [class.active]="view() === 'stats'" (click)="openStatistics()"><span class="nav-icon">▥</span><span>Estadísticas</span></button>
         <button [class.active]="view() === 'logs'" (click)="openLogs()"><span class="nav-icon">☷</span><span>Logs de Alexa</span></button>
@@ -94,7 +95,7 @@
 
     <main class="main-area">
       <header class="topbar">
-        <div class="breadcrumbs"><span>Ritmo Digital</span><span class="crumb-slash">/</span><strong>{{ view() === 'home' ? 'Inicio' : view() === 'artists' ? 'Artistas' : view() === 'albums' || view() === 'album' ? 'Álbumes' : view() === 'radios' ? 'Radios' : view() === 'stats' ? 'Estadísticas' : view() === 'logs' ? 'Logs de Alexa' : view() === 'queue' ? 'Cola de Alexa' : 'Buscar' }}</strong></div>
+        <div class="breadcrumbs"><span>Ritmo Digital</span><span class="crumb-slash">/</span><strong>{{ view() === 'home' ? 'Inicio' : view() === 'artists' ? 'Artistas' : view() === 'albums' || view() === 'album' ? 'Álbumes' : view() === 'podcasts' ? 'Podcasts' : view() === 'radios' ? 'Radios' : view() === 'stats' ? 'Estadísticas' : view() === 'logs' ? 'Logs de Alexa' : view() === 'queue' ? 'Cola de Alexa' : 'Buscar' }}</strong></div>
         <div class="top-actions"><span class="connection-label"><i></i> Conectado</span><button class="icon-button refresh-button" aria-label="Actualizar cola" title="Actualizar cola" (click)="loadDashboard()" [disabled]="loadingQueue()">↻</button><button class="button sync-library-button" [class.syncing]="syncingLibrary()" (click)="syncLibrary()" [disabled]="syncingLibrary()" [attr.aria-label]="syncingLibrary() ? 'Sincronizando biblioteca' : 'Sincronizar biblioteca'" title="Sincronizar biblioteca"><span aria-hidden="true">↻</span><span class="sync-library-label">{{ syncingLibrary() ? 'Sincronizando…' : 'Sincronizar' }}</span></button><button class="button small-search" (click)="openSearch()"><span>⌕</span> Buscar música</button></div>
       </header>
 
@@ -104,6 +105,18 @@
 
         @if (view() === 'logs') {
           <app-alexa-logs />
+        } @else if (view() === 'podcasts') {
+          <section class="catalog-view podcast-view">
+            <div class="catalog-intro"><div><p class="eyebrow">TU COLECCIÓN · PODCASTS</p><h1>Podcasts</h1><p>Añade un feed RSS y escucha sus episodios en Alexa.</p></div></div>
+            <form class="podcast-form" (submit)="$event.preventDefault(); addPodcast()"><label for="podcast-url">URL del feed RSS</label><div><input id="podcast-url" type="url" required placeholder="https://ejemplo.com/feed.xml" [ngModel]="podcastUrl()" (ngModelChange)="podcastUrl.set($event)" name="podcastUrl"><button class="button primary" type="submit" [disabled]="busy()">Añadir podcast</button></div></form>
+            @if (podcastLoading()) { <p role="status">Cargando podcasts…</p> }
+            @else if (!podcasts().length) { <p>Aún no has añadido ningún podcast.</p> }
+            @for (podcast of podcasts(); track podcast.id) {
+              <article class="podcast-card"><div class="podcast-header"><div><h2>{{ podcast.title }}</h2><p>{{ podcast.last_error ? 'No se pudo actualizar el feed.' : 'Actualizado: ' + (podcast.updated_at || 'pendiente') }}</p></div><button class="button" (click)="selectedPodcast.set(selectedPodcast() === podcast.id ? null : podcast.id)">{{ selectedPodcast() === podcast.id ? 'Ocultar episodios' : 'Ver episodios' }}</button><button class="text-button" (click)="deletePodcast(podcast)" [disabled]="busy()">Eliminar</button></div>
+                @if (selectedPodcast() === podcast.id) { <div class="podcast-episodes">@for (episode of podcastEpisodes(); track episode.id) { @if (episode.podcast_id == podcast.id) { <div class="podcast-episode"><div><strong>{{ episode.title }}</strong><p>{{ episode.published_at || 'Fecha desconocida' }}</p></div><button class="button" (click)="queuePodcastEpisode(episode)" [disabled]="busy()">＋ Añadir a Alexa</button></div> } }</div> }
+              </article>
+            }
+          </section>
         } @else if (searching()) {
           <section class="search-view">
             <div class="page-heading search-heading">
@@ -289,6 +302,6 @@
       </div>
     </main>
 
-    <nav class="mobile-nav" aria-label="Navegación móvil"><button [class.active]="view() === 'home'" (click)="openHome()"><span>⌂</span> Inicio</button><button [class.active]="view() === 'search'" (click)="openSearch()"><span>⌕</span> Buscar</button><button [class.active]="view() === 'albums' || view() === 'artists' || view() === 'album'" (click)="openAlbums()"><span>▦</span> Biblioteca</button><button [class.active]="view() === 'stats'" (click)="openStatistics()"><span>▥</span> Estadísticas</button><button [class.active]="view() === 'radios'" (click)="openRadios()"><span>◉</span> Radios</button><button [class.active]="view() === 'logs'" (click)="openLogs()"><span>☷</span> Logs</button><button [class.active]="view() === 'queue'" (click)="openQueue()"><span>≋</span> Cola</button></nav>
+    <nav class="mobile-nav" aria-label="Navegación móvil"><button [class.active]="view() === 'home'" (click)="openHome()"><span>⌂</span> Inicio</button><button [class.active]="view() === 'search'" (click)="openSearch()"><span>⌕</span> Buscar</button><button [class.active]="view() === 'albums' || view() === 'artists' || view() === 'album'" (click)="openAlbums()"><span>▦</span> Biblioteca</button><button [class.active]="view() === 'stats'" (click)="openStatistics()"><span>▥</span> Estadísticas</button><button [class.active]="view() === 'podcasts'" (click)="openPodcasts()"><span>◉</span> Podcasts</button><button [class.active]="view() === 'radios'" (click)="openRadios()"><span>◉</span> Radios</button><button [class.active]="view() === 'logs'" (click)="openLogs()"><span>☷</span> Logs</button><button [class.active]="view() === 'queue'" (click)="openQueue()"><span>≋</span> Cola</button></nav>
   </div>
 }

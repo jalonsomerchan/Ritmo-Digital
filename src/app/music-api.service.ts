@@ -86,6 +86,9 @@ export interface RandomPreference {
   exclude_random: boolean;
 }
 
+export interface Podcast { id: number; title: string; feed_url: string; updated_at: string | null; last_error: string | null; }
+export interface PodcastEpisode { id: number; podcast_id: number; title: string; published_at: string | null; }
+
 export interface MusicRadio {
   id: number;
   name: string;
@@ -223,6 +226,19 @@ export class MusicApiService {
     return this.unwrap<RandomPreference>(await firstValueFrom(this.http.post(
       this.url('library_preference_save'), preference, { headers: await this.headers() },
     )));
+  }
+
+  async getPodcasts(): Promise<{ items: Podcast[]; episodes: PodcastEpisode[] }> {
+    return this.unwrap(await firstValueFrom(this.http.get(this.url('podcasts'), { headers: await this.headers() })));
+  }
+  async addPodcast(url: string): Promise<void> {
+    await firstValueFrom(this.http.post(this.url('podcast_add'), { url }, { headers: await this.headers() }));
+  }
+  async deletePodcast(id: number): Promise<void> {
+    await firstValueFrom(this.http.post(this.url('podcast_delete'), { id }, { headers: await this.headers() }));
+  }
+  async addPodcastEpisode(episode_id: number): Promise<void> {
+    await firstValueFrom(this.http.post(this.url('podcast_queue_add'), { episode_id }, { headers: await this.headers() }));
   }
 
   async getRadios(): Promise<MusicRadio[]> {
