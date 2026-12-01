@@ -86,8 +86,8 @@ export interface RandomPreference {
   exclude_random: boolean;
 }
 
-export interface Podcast { id: number; title: string; feed_url: string; updated_at: string | null; last_error: string | null; }
-export interface PodcastEpisode { id: number; podcast_id: number; title: string; published_at: string | null; }
+export interface Podcast { id: number; title: string; feed_url: string; artwork_url: string | null; updated_at: string | null; last_error: string | null; }
+export interface PodcastEpisode { id: number; podcast_id: number; title: string; artwork_url: string | null; published_at: string | null; listened: number | boolean | string; }
 
 export interface MusicRadio {
   id: number;
@@ -140,6 +140,10 @@ export class MusicApiService {
         locked: Boolean(item.locked),
       })),
     };
+  }
+
+  async getQueueAudio(track_id: string): Promise<{ url: string }> {
+    return this.unwrap(await firstValueFrom(this.http.post(this.url('queue_audio'), { track_id }, { headers: await this.headers() })));
   }
 
   async getPairStatus(): Promise<{ linked: boolean }> {
@@ -228,8 +232,14 @@ export class MusicApiService {
     )));
   }
 
-  async getPodcasts(): Promise<{ items: Podcast[]; episodes: PodcastEpisode[] }> {
-    return this.unwrap(await firstValueFrom(this.http.get(this.url('podcasts'), { headers: await this.headers() })));
+  async getPodcasts(podcastId?: number, offset = 0, episodes = false): Promise<{ items: Podcast[]; episodes?: PodcastEpisode[]; has_more?: boolean }> {
+    let params = new HttpParams().set('scope', episodes ? 'episodes' : 'list');
+    if (episodes) params = params.set('limit', 30).set('offset', offset);
+    if (podcastId) params = params.set('podcast_id', podcastId);
+    return this.unwrap(await firstValueFrom(this.http.get(this.url('podcasts'), { headers: await this.headers(), params })));
+  }
+  async setPodcastListened(episode_id: number, listened: boolean): Promise<void> {
+    await firstValueFrom(this.http.post(this.url('podcast_listened'), { episode_id, listened }, { headers: await this.headers() }));
   }
   async addPodcast(url: string): Promise<void> {
     await firstValueFrom(this.http.post(this.url('podcast_add'), { url }, { headers: await this.headers() }));

@@ -22,6 +22,9 @@ export class MusicApiService {
             })),
         };
     }
+    async getQueueAudio(track_id) {
+        return this.unwrap(await firstValueFrom(this.http.post(this.url('queue_audio'), { track_id }, { headers: await this.headers() })));
+    }
     async getPairStatus() {
         return this.unwrap(await firstValueFrom(this.http.get(this.url('queue_pair_status'), { headers: await this.headers() })));
     }
@@ -82,8 +85,16 @@ export class MusicApiService {
     async saveRandomPreference(preference) {
         return this.unwrap(await firstValueFrom(this.http.post(this.url('library_preference_save'), preference, { headers: await this.headers() })));
     }
-    async getPodcasts() {
-        return this.unwrap(await firstValueFrom(this.http.get(this.url('podcasts'), { headers: await this.headers() })));
+    async getPodcasts(podcastId, offset = 0, episodes = false) {
+        let params = new HttpParams().set('scope', episodes ? 'episodes' : 'list');
+        if (episodes)
+            params = params.set('limit', 30).set('offset', offset);
+        if (podcastId)
+            params = params.set('podcast_id', podcastId);
+        return this.unwrap(await firstValueFrom(this.http.get(this.url('podcasts'), { headers: await this.headers(), params })));
+    }
+    async setPodcastListened(episode_id, listened) {
+        await firstValueFrom(this.http.post(this.url('podcast_listened'), { episode_id, listened }, { headers: await this.headers() }));
     }
     async addPodcast(url) {
         await firstValueFrom(this.http.post(this.url('podcast_add'), { url }, { headers: await this.headers() }));

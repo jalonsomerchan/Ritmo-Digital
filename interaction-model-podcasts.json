@@ -1,0 +1,233 @@
+{
+    "interactionModel": {
+        "languageModel": {
+            "invocationName": "ritmo digital",
+            "intents": [
+                {
+                    "name": "CancionIntent",
+                    "slots": [
+                        {
+                            "name": "busqueda",
+                            "type": "AMAZON.SearchQuery"
+                        }
+                    ],
+                    "samples": [
+                        "pon la canción {busqueda}",
+                        "reproduce la canción {busqueda}",
+                        "quiero escuchar {busqueda}"
+                    ]
+                },
+                {
+                    "name": "ArtistaIntent",
+                    "slots": [
+                        {
+                            "name": "busqueda",
+                            "type": "AMAZON.SearchQuery"
+                        }
+                    ],
+                    "samples": [
+                        "pon canciones de {busqueda}",
+                        "reproduce música de {busqueda}",
+                        "pon música de {busqueda}"
+                    ]
+                },
+                {
+                    "name": "AlbumIntent",
+                    "slots": [
+                        {
+                            "name": "busqueda",
+                            "type": "AMAZON.SearchQuery"
+                        }
+                    ],
+                    "samples": [
+                        "pon el álbum {busqueda}",
+                        "reproduce el disco {busqueda}"
+                    ]
+                },
+                {
+                    "name": "ListaIntent",
+                    "slots": [
+                        {
+                            "name": "busqueda",
+                            "type": "AMAZON.SearchQuery"
+                        }
+                    ],
+                    "samples": [
+                        "pon mi lista {busqueda}",
+                        "reproduce la lista {busqueda}",
+                        "pon la lista {busqueda}",
+                        "reproduce mi lista {busqueda}",
+                        "escucha la lista {busqueda}",
+                        "pon la playlist {busqueda}"
+                    ]
+                },
+                {
+                    "name": "GeneroIntent",
+                    "slots": [
+                        {
+                            "name": "busqueda",
+                            "type": "AMAZON.SearchQuery"
+                        }
+                    ],
+                    "samples": [
+                        "pon música {busqueda}",
+                        "pon canciones de género {busqueda}",
+                        "reproduce música del género {busqueda}",
+                        "escucha música tipo {busqueda}",
+                        "pon canciones de estilo {busqueda}"
+                    ]
+                },
+                {
+                    "name": "BuscarIntent",
+                    "slots": [
+                        {
+                            "name": "busqueda",
+                            "type": "AMAZON.SearchQuery"
+                        }
+                    ],
+                    "samples": [
+                        "busca {busqueda}",
+                        "busca {busqueda} en mi biblioteca",
+                        "busca en mi biblioteca {busqueda}",
+                        "encuentra {busqueda} en mi biblioteca",
+                        "quiero buscar {busqueda} en mi biblioteca",
+                        "dime {busqueda}",
+                        "escucha {busqueda}"
+                    ]
+                },
+                {
+                    "name": "VincularColaIntent",
+                    "slots": [
+                        {
+                            "name": "codigo",
+                            "type": "AMAZON.NUMBER"
+                        }
+                    ],
+                    "samples": [
+                        "vincula la cola {codigo}",
+                        "vincular cola {codigo}"
+                    ]
+                },
+                {
+                    "name": "AleatorioIntent",
+                    "slots": [],
+                    "samples": [
+                        "pon música aleatoria",
+                        "reproduce canciones al azar",
+                        "sorpréndeme",
+                        "aleatorio",
+                        "cualquier cosa",
+                        "lo que quieras"
+                    ]
+                },
+                {
+                    "name": "AMAZON.HelpIntent",
+                    "samples": []
+                },
+                {
+                    "name": "AMAZON.CancelIntent",
+                    "samples": []
+                },
+                {
+                    "name": "AMAZON.StopIntent",
+                    "samples": []
+                },
+                {
+                    "name": "AMAZON.NextIntent",
+                    "samples": []
+                },
+                {
+                    "name": "AMAZON.NavigateHomeIntent",
+                    "samples": []
+                },
+                {
+                    "name": "AMAZON.ResumeIntent",
+                    "samples": []
+                },
+                {
+                    "name": "AMAZON.PauseIntent",
+                    "samples": []
+                },
+                {
+                    "name": "GrupoAleatorioIntent",
+                    "slots": [],
+                    "samples": [
+                        "grupo aleatorio",
+                        "pon un grupo aleatorio",
+                        "ponme un grupo aleatorio",
+                        "quiero escuchar un grupo aleatorio",
+                        "reproduce un grupo aleatorio",
+                        "pon una banda aleatoria",
+                        "banda al azar"
+                    ]
+                },
+                {
+                    "name": "UltimosPodcastsIntent",
+                    "slots": [],
+                    "samples": [
+                        "último podcast",
+                        "últimos podcasts",
+                        "el último podcast",
+                        "los últimos podcasts",
+                        "pon el último podcast",
+                        "pon los últimos podcasts",
+                        "ponme los últimos podcasts",
+                        "reproduce los últimos podcasts",
+                        "quiero escuchar los últimos podcasts",
+                        "últimos episodios de podcast",
+                        "podcasts recientes"
+                    ]
+                },
+                {
+                    "name": "PodcastIntent",
+                    "slots": [
+                        {
+                            "name": "busqueda",
+                            "type": "AMAZON.SearchQuery"
+                        }
+                    ],
+                    "samples": [
+                        "pon el podcast de {busqueda}",
+                        "pon el podcast {busqueda}",
+                        "reproduce el podcast de {busqueda}",
+                        "reproduce el podcast {busqueda}",
+                        "quiero escuchar el podcast de {busqueda}"
+                    ]
+                }
+            ],
+            "types": []
+        },
+        "dialog": {
+            "intents": [
+                {
+                    "name": "BuscarIntent",
+                    "confirmationRequired": false,
+                    "prompts": {},
+                    "slots": [
+                        {
+                            "name": "busqueda",
+                            "type": "AMAZON.SearchQuery",
+                            "confirmationRequired": false,
+                            "elicitationRequired": true,
+                            "prompts": {
+                                "elicitation": "Elicit.SearchIntent.Query"
+                            }
+                        }
+                    ]
+                }
+            ],
+            "delegationStrategy": "SKILL_RESPONSE"
+        },
+        "prompts": [
+            {
+                "id": "Elicit.SearchIntent.Query",
+                "variations": [
+                    {
+                        "type": "PlainText",
+                        "value": "¿Qué quieres escuchar?"
+                    }
+                ]
+            }
+        ]
+    }
+}

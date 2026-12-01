@@ -43,3 +43,5 @@ La API de la app valida `Authorization: Bearer <Firebase ID token>` y expone las
 El endpoint MCP HTTP para crear y gestionar playlists está en [`api/ibroadcast_mcp.php`](api/ibroadcast_mcp.php), con instrucciones en [`api/README.md`](api/README.md). Está escrito para PHP 7.4, se integra en la carpeta `api` y se conecta directamente a iBroadcast sin una base de datos propia.
 
 La guía de instalación del backend y la skill Alexa está en el archivo entregado junto al proyecto. Este frontend no contiene claves privadas ni secretos de configuración del servidor.
+
+Las vistas utilizan rutas con `#/` para permitir enlaces directos y navegación con el historial en GitHub Pages. La lista de podcasts solicita solo los programas; cada programa y la pantalla de novedades cargan episodios en páginas de 30. Para usar esta versión es necesario desplegar también `mimusica/MiMusicaPodcastApi.php` actualizado en la API.

@@ -1,11 +1,11 @@
-import { Component, HostListener, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from './auth.service';
 import { AlexaLogs } from './alexa-logs';
 import { LibraryItemType, LibraryStatistics, MusicApiService, MusicRadio, Podcast, PodcastEpisode, QueueItem, RandomPreference, SearchEntity, SearchTrack } from './music-api.service';
 
 type SearchType = 'all' | 'track' | 'artist' | 'album' | 'playlist' | 'genre';
-type MainView = 'home' | 'search' | 'artists' | 'albums' | 'album' | 'radios' | 'podcasts' | 'stats' | 'queue' | 'logs';
+type MainView = 'home' | 'search' | 'artists' | 'albums' | 'album' | 'radios' | 'podcasts' | 'podcast' | 'podcast-latest' | 'stats' | 'queue' | 'logs';
 
 @Component({
   selector: 'app-root',
@@ -17,6 +17,19 @@ export class App implements OnDestroy {
   readonly auth = inject(AuthService);
   private readonly api = inject(MusicApiService);
 
+  @ViewChild('webAudio') webAudio?: ElementRef<HTMLAudioElement>;
+  readonly browserTrack = signal<QueueItem | null>(null);
+  readonly browserUrl = signal('');
+  readonly browserLoading = signal(false);
+  readonly browserPlaying = signal(false);
+  readonly browserPosition = signal(0);
+  readonly browserDuration = signal(0);
+  readonly browserVolume = signal(1);
+  readonly episodeLimit = signal(20);
+  readonly latestLimit = signal(30);
+  readonly latestUnheardOnly = signal(false);
+  readonly updatingEpisode = signal<number | null>(null);
+  private browserRequest = 0;
   readonly view = signal<MainView>('home');
   readonly queue = signal<QueueItem[]>([]);
   readonly artists = signal<SearchEntity[]>([]);
@@ -27,6 +40,8 @@ export class App implements OnDestroy {
   readonly podcastEpisodes = signal<PodcastEpisode[]>([]);
   readonly podcastUrl = signal('');
   readonly podcastLoading = signal(false);
+  readonly podcastHasMore = signal(false);
+  private podcastRequest = 0;
   readonly selectedPodcast = signal<number | null>(null);
   readonly statistics = signal<LibraryStatistics | null>(null);
   readonly statisticsLoading = signal(false);
@@ -65,6 +80,7 @@ export class App implements OnDestroy {
   readonly searchMore = signal(false);
   readonly searchTotal = signal(0);
   readonly searchOffset = signal(0);
+  readonly latestEpisodes = computed(() => this.podcastEpisodes().filter(episode => !this.latestUnheardOnly() || !this.isListened(episode)));
   readonly searching = computed(() => this.view() === 'search');
   readonly editableQueue = computed(() => this.queue().filter(item => !item.locked));
   readonly nowPlaying = computed(() => this.queue().reduce<QueueItem | null>((latest, item) => {
@@ -89,19 +105,65 @@ export class App implements OnDestroy {
     }, 5000);
     this.authUnsubscribe = this.auth.listen(user => {
       this.booting.set(false);
-      if (user) void this.loadDashboard();
+      if (user) void this.loadDashboard().then(() => { if (this.linked()) void this.restoreRoute(); });
       else {
+        this.browserRequest++;
+        this.webAudio?.nativeElement.pause();
+        this.browserTrack.set(null);
+        this.browserUrl.set('');
         this.queue.set([]);
         this.artists.set([]);
         this.albums.set([]);
         this.preferences.set({});
         this.radios.set([]);
+        this.podcasts.set([]);
+        this.podcastEpisodes.set([]);
         this.statistics.set(null);
         this.selectedArtist.set(null);
         this.linked.set(false);
         this.booting.set(false);
       }
     });
+  }
+
+  private setRoute(path: string): void {
+    if (location.hash !== '#/' + path) history.pushState(null, '', '#/' + path);
+  }
+
+  @HostListener('window:popstate')
+  onHistoryChange(): void { if (this.auth.user() && this.linked()) void this.restoreRoute(); }
+
+  private async restoreRoute(): Promise<void> {
+    const route = location.hash;
+    const [page, rawId] = route.replace(/^#\/?/, '').split('/');
+    const id = rawId ? decodeURIComponent(rawId) : '';
+    try {
+      switch (page) {
+        case 'buscar': this.openSearch(); break;
+        case 'artistas':
+        case 'albumes':
+          if (id) {
+            const type = page === 'artistas' ? 'artist' : 'album';
+            const tracks = await this.api.getCollectionTracks(type, id);
+            if (location.hash !== route) return;
+            const track = tracks[0];
+            if (!track) { this.error.set('No se encuentra esta colección.'); this.view.set(page === 'artistas' ? 'artists' : 'albums'); break; }
+            const entity: SearchEntity = { id, name: type === 'artist' ? (track.artist || 'Artista') : (track.album || 'Álbum'), artist: track.artist, artwork_url: track.artwork_url };
+            if (type === 'artist') await this.openAlbums(entity); else await this.openAlbum(entity);
+          } else if (page === 'artistas') await this.openArtists(); else await this.openAlbums();
+          break;
+        case 'podcasts':
+          if (id === 'recientes') await this.openPodcastLatest();
+          else if (/^\d+$/.test(id)) { this.selectedPodcast.set(Number(id)); this.view.set('podcast'); await this.loadPodcastEpisodes(); }
+          else await this.openPodcasts();
+          break;
+        case 'radios': await this.openRadios(); break;
+        case 'estadisticas': await this.openStatistics(); break;
+        case 'logs': this.openLogs(); break;
+        case 'cola': this.openQueue(); break;
+        default: this.openHome();
+      }
+    } catch (error) { this.error.set(this.apiMessage(error)); }
   }
 
   ngOnDestroy(): void {
@@ -171,15 +233,12 @@ export class App implements OnDestroy {
         this.view.set('queue');
         return;
       }
-      const [queue, preferences, radios] = await Promise.all([
-        this.api.getQueue(), this.api.getRandomPreferences(), this.api.getRadios(),
+      const [queue, preferences] = await Promise.all([
+        this.api.getQueue(), this.api.getRandomPreferences(),
       ]);
       this.queue.set(queue.items ?? []);
       this.preferences.set(Object.fromEntries(preferences.map(item => [`${item.type}:${item.id}`, item])));
-      this.radios.set(radios);
       this.pendingCount.set(queue.pending_count ?? queue.items?.filter(item => !item.locked).length ?? 0);
-      void this.loadArtists('');
-      void this.loadAlbums('', '');
     } catch (error) {
       this.error.set(this.apiMessage(error));
     } finally {
@@ -214,14 +273,16 @@ export class App implements OnDestroy {
   }
 
   openQueue(): void {
+    this.setRoute('cola');
     this.view.set('queue');
     this.error.set('');
     if (this.linked()) void this.refreshQueueSilently();
   }
-  openSearch(): void { this.view.set('search'); this.error.set(''); }
-  openLogs(): void { this.view.set('logs'); this.error.set(''); }
+  openSearch(): void { this.setRoute('buscar'); this.view.set('search'); this.error.set(''); }
+  openLogs(): void { this.setRoute('logs'); this.view.set('logs'); this.error.set(''); }
 
   async openStatistics(): Promise<void> {
+    this.setRoute('estadisticas');
     this.view.set('stats');
     this.error.set('');
     await this.loadStatistics();
@@ -234,9 +295,10 @@ export class App implements OnDestroy {
     finally { this.statisticsLoading.set(false); }
   }
 
-  openHome(): void { this.view.set('home'); this.selectedArtist.set(null); this.selectedAlbum.set(null); this.error.set(''); }
+  openHome(): void { this.setRoute('inicio'); this.view.set('home'); this.selectedArtist.set(null); this.selectedAlbum.set(null); this.error.set(''); void this.loadArtists(''); void this.loadAlbums('', ''); }
 
   async openArtists(): Promise<void> {
+    this.setRoute('artistas');
     this.libraryQuery.set('');
     this.view.set('artists');
     this.selectedArtist.set(null);
@@ -245,6 +307,7 @@ export class App implements OnDestroy {
   }
 
   async openAlbums(artist: SearchEntity | null = null): Promise<void> {
+    this.setRoute(artist?.id ? 'artistas/' + encodeURIComponent(artist.id) : 'albumes');
     this.libraryQuery.set('');
     this.selectedArtist.set(artist);
     this.selectedAlbum.set(null);
@@ -270,6 +333,7 @@ export class App implements OnDestroy {
 
   async openAlbum(album: SearchEntity): Promise<void> {
     if (!album.id) return;
+    this.setRoute('albumes/' + encodeURIComponent(album.id));
     this.selectedAlbum.set(album);
     this.albumTracks.set([]);
     this.view.set('album');
@@ -279,7 +343,7 @@ export class App implements OnDestroy {
     finally { this.collectionTracksLoading.set(false); }
   }
 
-  backToAlbums(): void { this.view.set('albums'); this.selectedAlbum.set(null); }
+  backToAlbums(): void { void this.openAlbums(this.selectedArtist()); }
 
   toggleAllArtistTracks(): void { this.showAllArtistTracks.update(value => !value); }
 
@@ -340,14 +404,62 @@ export class App implements OnDestroy {
   }
 
   async openPodcasts(): Promise<void> {
+    this.setRoute('podcasts');
     this.view.set('podcasts');
+    this.selectedPodcast.set(null);
     await this.loadPodcasts();
   }
+  async openPodcastLatest(): Promise<void> {
+    this.setRoute('podcasts/recientes');
+    this.view.set('podcast-latest');
+    this.selectedPodcast.set(null);
+    await this.loadPodcastEpisodes();
+  }
+
+  isListened(episode: PodcastEpisode): boolean { return Number(episode.listened) === 1; }
+
+  podcastForEpisode(episode: PodcastEpisode): Podcast | undefined {
+    return this.podcasts().find(podcast => Number(podcast.id) === Number(episode.podcast_id));
+  }
+
+  async setEpisodeListened(id: number, listened: boolean): Promise<void> {
+    this.updatingEpisode.set(id);
+    try {
+      await this.api.setPodcastListened(id, listened);
+      this.podcastEpisodes.update(items => items.map(item => Number(item.id) === id ? { ...item, listened } : item));
+    } catch (error) { this.error.set(this.apiMessage(error)); }
+    finally { this.updatingEpisode.set(null); }
+  }
+
+  async browserEnded(): Promise<void> {
+    const track = this.browserTrack();
+    const id = track?.track_id;
+    if (id?.startsWith('podcast:')) {
+      const episodeId = Number(id.slice(8));
+      if (episodeId > 0) await this.setEpisodeListened(episodeId, true);
+    }
+    if (this.browserTrack() === track) await this.browserNext();
+  }
+
   private async loadPodcasts(): Promise<void> {
+    const request = ++this.podcastRequest;
     this.podcastLoading.set(true);
-    try { const result = await this.api.getPodcasts(); this.podcasts.set(result.items); this.podcastEpisodes.set(result.episodes); }
-    catch (error) { this.error.set(this.apiMessage(error)); }
-    finally { this.podcastLoading.set(false); }
+    try { const result = await this.api.getPodcasts(); if (request === this.podcastRequest) this.podcasts.set(result.items); }
+    catch (error) { if (request === this.podcastRequest) this.error.set(this.apiMessage(error)); }
+    finally { if (request === this.podcastRequest) this.podcastLoading.set(false); }
+  }
+  async loadPodcastEpisodes(more = false): Promise<void> {
+    const request = ++this.podcastRequest;
+    if (!more) this.podcastEpisodes.set([]);
+    this.podcastLoading.set(true);
+    try {
+      const result = await this.api.getPodcasts(this.selectedPodcast() ?? undefined, more ? this.podcastEpisodes().length : 0, true);
+      if (request !== this.podcastRequest) return;
+      this.podcasts.set(result.items);
+      this.podcastEpisodes.update(items => more ? [...items, ...(result.episodes ?? [])] : (result.episodes ?? []));
+      this.podcastHasMore.set(!!result.has_more);
+    } catch (error) { if (request === this.podcastRequest) this.error.set(this.apiMessage(error)); }
+    finally { if (request === this.podcastRequest) this.podcastLoading.set(false); }
   }
   async addPodcast(): Promise<void> {
     const url = this.podcastUrl().trim(); if (!url || this.busy()) return;
@@ -363,11 +475,116 @@ export class App implements OnDestroy {
     catch (error) { this.error.set(this.apiMessage(error)); }
     finally { this.busy.set(false); }
   }
+  async togglePodcast(podcast: Podcast): Promise<void> {
+    this.setRoute('podcasts/' + podcast.id);
+    this.selectedPodcast.set(Number(podcast.id));
+    this.view.set('podcast');
+    await this.loadPodcastEpisodes();
+  }
+
+  episodesFor(podcast: Podcast): PodcastEpisode[] {
+    return this.podcastEpisodes().filter(episode => Number(episode.podcast_id) === Number(podcast.id));
+  }
+
+  podcastDate(value: string | null): string {
+    if (!value) return 'Fecha desconocida';
+    const date = new Date(value.replace(' ', 'T') + (value.includes('T') ? '' : 'Z'));
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  async playInBrowser(item: QueueItem): Promise<void> {
+    const request = ++this.browserRequest;
+    this.browserLoading.set(true);
+    try {
+      const audio = await this.api.getQueueAudio(item.track_id);
+      if (request !== this.browserRequest) return;
+      this.browserTrack.set(item);
+      this.browserPosition.set(0);
+      this.browserDuration.set(0);
+      this.browserUrl.set(audio.url);
+      const player = this.webAudio?.nativeElement;
+      if (player) {
+        player.src = audio.url;
+        await player.play();
+      }
+    } catch {
+      if (request === this.browserRequest) this.error.set('No se pudo reproducir el audio en este navegador. Comprueba la disponibilidad del archivo.');
+    } finally {
+      if (request === this.browserRequest) this.browserLoading.set(false);
+    }
+  }
+
+  async playPodcastInBrowser(episode: PodcastEpisode): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    try {
+      await this.api.addPodcastEpisode(episode.id);
+      await this.loadQueueOnly();
+      const item = [...this.queue()].reverse().find(candidate => candidate.track_id === `podcast:${episode.id}`);
+      if (item) await this.playInBrowser(item);
+    } catch { this.error.set('No se pudo añadir el episodio a la cola.'); }
+    finally { this.busy.set(false); }
+  }
+
+  async toggleBrowserPlayback(): Promise<void> {
+    const player = this.webAudio?.nativeElement;
+    if (!player) return;
+    if (!this.browserTrack()) {
+      const first = this.editableQueue()[0] || this.queue()[0];
+      if (first) await this.playInBrowser(first);
+    } else if (player.paused) {
+      try { await player.play(); } catch { this.browserAudioError(); }
+    } else player.pause();
+  }
+
+  updateBrowserTime(): void {
+    const player = this.webAudio?.nativeElement;
+    if (!player) return;
+    this.browserPosition.set(Number.isFinite(player.currentTime) ? player.currentTime : 0);
+    this.browserDuration.set(Number.isFinite(player.duration) ? player.duration : 0);
+  }
+
+  seekBrowser(event: Event): void {
+    const player = this.webAudio?.nativeElement;
+    if (player) player.currentTime = Number((event.target as HTMLInputElement).value);
+    this.updateBrowserTime();
+  }
+
+  setBrowserVolume(event: Event): void {
+    const volume = Number((event.target as HTMLInputElement).value);
+    this.browserVolume.set(volume);
+    if (this.webAudio) this.webAudio.nativeElement.volume = volume;
+  }
+
+  browserTime(seconds: number): string {
+    const whole = Math.max(0, Math.floor(seconds));
+    const hours = Math.floor(whole / 3600);
+    const minutes = Math.floor(whole / 60) % 60;
+    const remaining = String(whole % 60).padStart(2, '0');
+    return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${remaining}` : `${minutes}:${remaining}`;
+  }
+
+  browserAudioError(): void {
+    if (this.browserTrack()) this.error.set('No se pudo cargar el audio. El proveedor puede no permitir la reproducción en este navegador.');
+  }
+
+  async browserNext(): Promise<void> {
+    const current = this.browserTrack();
+    if (!current) return;
+    try {
+      await this.loadQueueOnly();
+      const items = this.queue();
+      const index = items.findIndex(item => item.index === current.index && item.track_id === current.track_id);
+      if (index >= 0 && items[index + 1]) await this.playInBrowser(items[index + 1]);
+    } catch { this.error.set('No se pudo actualizar la cola para reproducir el siguiente audio.'); }
+  }
+
   async queuePodcastEpisode(episode: PodcastEpisode): Promise<void> {
     await this.updateEntityQueue(() => this.api.addPodcastEpisode(episode.id), `«${episode.title}» añadido a la cola`);
   }
 
   async openRadios(): Promise<void> {
+    this.setRoute('radios');
     this.view.set('radios');
     this.radioSearch.set('');
     this.startNewRadio();
