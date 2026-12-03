@@ -37,6 +37,18 @@ dl > div { min-width: 0; } dt { color: #9eafa2; } dd { margin: 7px 0 0; overflow
 pre { max-height: 460px; overflow: auto; padding: 15px; border: 1px solid #303930; border-radius: 8px; color: #d3e4d7; background: #090e0a; font-size: .7rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .logs-empty { padding: 35px 10px; color: #a7b1a9; text-align: center; font-size: .8rem; }
 .logs-more { display: block; margin: 22px auto; }
+.logs-skeleton-list { margin-top: 10px; }
+.log-skeleton-card { display: flex; justify-content: space-between; gap: 18px; padding: 18px; }
+.log-skeleton-card > div { display: grid; flex: 1; gap: 9px; }
+.log-skeleton { display: block; border-radius: 6px; background: linear-gradient(100deg, #202520 20%, #343b34 38%, #202520 56%); background-size: 220% 100%; animation: log-shimmer 1.35s ease-in-out infinite; }
+.log-skeleton-title { width: min(45%, 220px); height: 15px; }
+.log-skeleton-line { width: min(60%, 300px); height: 10px; }
+.log-skeleton-line.short { width: min(30%, 150px); }
+.log-skeleton-badge { width: 75px; height: 27px; border-radius: 20px; }
+.log-detail-skeleton { display: grid; gap: 12px; padding-top: 18px; }
+.log-skeleton-payload { width: 100%; height: 90px; }
+@keyframes log-shimmer { to { background-position-x: -220%; } }
+@media (prefers-reduced-motion: reduce) { .log-skeleton { animation: none; } }
 @media (max-width: 760px) {
   .logs-heading { align-items: flex-start; flex-direction: column; gap: 10px; }
   .logs-toolbar > span { flex-basis: 100%; margin-left: 0; }

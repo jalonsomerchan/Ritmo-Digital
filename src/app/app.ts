@@ -98,6 +98,7 @@ export class App implements OnDestroy {
   private queueRefreshInFlight = false;
 
   constructor() {
+    history.scrollRestoration = 'manual';
     this.queueRefreshTimer = setInterval(() => {
       if (this.view() === 'queue' && this.auth.user() && this.linked() && !document.hidden) {
         void this.refreshQueueSilently();
@@ -128,10 +129,14 @@ export class App implements OnDestroy {
 
   private setRoute(path: string): void {
     if (location.hash !== '#/' + path) history.pushState(null, '', '#/' + path);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }
 
   @HostListener('window:popstate')
-  onHistoryChange(): void { if (this.auth.user() && this.linked()) void this.restoreRoute(); }
+  onHistoryChange(): void {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    if (this.auth.user() && this.linked()) void this.restoreRoute();
+  }
 
   private async restoreRoute(): Promise<void> {
     const route = location.hash;
@@ -490,6 +495,15 @@ export class App implements OnDestroy {
     if (!value) return 'Fecha desconocida';
     const date = new Date(value.replace(' ', 'T') + (value.includes('T') ? '' : 'Z'));
     return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  podcastDuration(value?: number | string | null): string {
+    const seconds = Number(value);
+    if (!Number.isFinite(seconds) || seconds <= 0) return 'Duración no disponible';
+    if (seconds < 60) return `${Math.floor(seconds)} s`;
+    const minutes = Math.floor(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+    return hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
   }
 
   async playInBrowser(item: QueueItem): Promise<void> {

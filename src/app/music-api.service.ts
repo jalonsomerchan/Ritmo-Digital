@@ -87,7 +87,7 @@ export interface RandomPreference {
 }
 
 export interface Podcast { id: number; title: string; feed_url: string; artwork_url: string | null; updated_at: string | null; last_error: string | null; }
-export interface PodcastEpisode { id: number; podcast_id: number; title: string; artwork_url: string | null; published_at: string | null; listened: number | boolean | string; }
+export interface PodcastEpisode { id: number; podcast_id: number; title: string; artwork_url: string | null; published_at: string | null; duration_seconds?: number | string | null; listened: number | boolean | string; }
 
 export interface MusicRadio {
   id: number;

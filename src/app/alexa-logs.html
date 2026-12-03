@@ -23,7 +23,7 @@
         <div [id]="'log-detail-' + log.id" [hidden]="selectedId() !== log.id">
           @if (selectedId() === log.id) {
             <div class="log-detail">
-              @if (detailLoading()) { <p role="status">Cargando detalle…</p> }
+              @if (detailLoading()) { <div class="log-detail-skeleton" role="status" aria-label="Cargando detalle"><span class="log-skeleton log-skeleton-line"></span><span class="log-skeleton log-skeleton-payload"></span><span class="log-skeleton log-skeleton-payload"></span></div> }
               @else if (detailError()) { <div class="logs-error" role="alert"><p>{{ detailError() }}</p><button type="button" (click)="toggleDetail(log.id)">Reintentar</button></div> }
               @else if (detail(); as entry) {
                 <dl><div><dt>ID de petición</dt><dd>{{ entry.request_id || 'Sin ID' }}</dd></div><div><dt>Finalización (UTC)</dt><dd>{{ entry.completed_at || 'Pendiente' }}</dd></div><div><dt>Respuesta generada</dt><dd>{{ entry.has_response ? 'Sí' : 'No' }}</dd></div></dl>
@@ -35,7 +35,7 @@
       </article>
     }
   </div>
-  @if (loading()) { <p class="logs-empty" role="status">Cargando registros…</p> }
+  @if (loading()) { <div class="logs-list logs-skeleton-list" role="status" aria-label="Cargando registros">@for (placeholder of [1, 2, 3]; track placeholder) { <div class="log-card log-skeleton-card"><div><span class="log-skeleton log-skeleton-title"></span><span class="log-skeleton log-skeleton-line"></span><span class="log-skeleton log-skeleton-line short"></span></div><span class="log-skeleton log-skeleton-badge"></span></div> }</div> }
   @else if (loaded() && !items().length) { <div class="logs-empty" role="status"><h2>No hay registros para mostrar.</h2><p>{{ status() ? 'Prueba con otro estado.' : 'Las próximas peticiones de tu cuenta Alexa aparecerán aquí.' }}</p></div> }
   @if (nextId()) { <button class="logs-more" type="button" (click)="load(true)" [disabled]="loading()">Cargar registros anteriores ↓</button> }
 </section>
