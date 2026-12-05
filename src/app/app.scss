@@ -398,3 +398,28 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .podcast-dialog-form { padding: 20px; }
   .podcast-dialog-actions .button { min-height: 44px; }
 }
+
+/* Compact page introductions */
+.catalog-intro { min-height: 60px; padding: 14px 20px; }
+.catalog-intro h1 { margin: 0; }
+.catalog-total { flex: none; color: #aab3ac; font-size: .75rem; }
+.page-heading h1 { margin: 0; }
+.page-heading h1 + p { margin-top: 8px !important; }
+.latest-heading { margin-bottom: 26px; }
+@media (max-width: 760px) {
+  .catalog-intro { min-height: 54px; padding: 12px 15px; }
+  .catalog-total { font-size: .7rem; }
+  .latest-heading { margin-bottom: 22px; }
+}
+
+/* Keep secondary card actions in the existing options menu on small screens. */
+.card-exclusion-status { display: none; }
+@media (max-width: 760px) {
+  .catalog-view .artist-card .random-flags,
+  .catalog-view .album-card .random-flags { display: none; }
+  .catalog-view .album-card:not(.podcast-grid-card) > .collection-view { display: none; }
+  .catalog-view .artist-card .collection-play,
+  .catalog-view .album-card .collection-play { min-height: 40px; margin-top: auto; padding: 6px 8px; font-size: .6rem; line-height: 1.3; }
+  .catalog-view .card-exclusion-status { display: block; color: #eab3b3; font-size: .62rem; line-height: 1.3; }
+  .catalog-view .card-entity-menu .track-menu-trigger { min-width: 40px; min-height: 40px; }
+}
