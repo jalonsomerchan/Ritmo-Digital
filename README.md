@@ -9,7 +9,7 @@ PWA en Angular para explorar el catálogo de iBroadcast guardado en MySQL y gest
 3. Rellena las variables `VITE_FIREBASE_*` y `VITE_API_BASE` de `.env.local` y `.env.production`.
 4. Inicia la app con `npm start` y accede desde `http://localhost:4200`. Este comando carga `.env.local`.
 
-La API valida el Firebase ID token. El acceso se realiza con Google a través de Firebase Authentication. En escritorio se abre la ventana de Google; en móviles se usa redirección. Autoriza los dominios local y de producción en Firebase Authentication. El service worker se activa en la compilación de producción.
+La API valida el Firebase ID token. El acceso se realiza con Google a través de Firebase Authentication. En escritorio e iOS se abre la ventana de Google; en Android se usa redirección. Safari bloquea el almacenamiento entre dominios que necesita Firebase para completar la redirección, por eso iOS usa el popup. Autoriza los dominios local y de producción en Firebase Authentication. El service worker se activa en la compilación de producción.
 
 Si alojas el frontend en otro dominio, el servidor de la API debe permitir CORS para ese origen. `npm run build` carga `.env.production`; los valores se generan en archivos locales ignorados por Git.
 

@@ -61,8 +61,9 @@ export class AuthService {
     this.authError.set('');
     const provider = new GoogleAuthProvider();
     const isIPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
-    const isMobile = isIPadOS || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if (isMobile) {
+    const isIOS = isIPadOS || /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    if (isAndroid && !isIOS) {
       await signInWithRedirect(this.auth, provider);
     } else {
       const credential = await signInWithPopup(this.auth, provider);
