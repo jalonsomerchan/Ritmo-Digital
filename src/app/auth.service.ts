@@ -20,7 +20,11 @@ export class AuthService {
 
   constructor() {
     if (this.auth) {
-      void getRedirectResult(this.auth).catch(error => this.authError.set(this.message(error)));
+      void getRedirectResult(this.auth)
+        .then(result => {
+          if (result?.user) this.user.set(result.user);
+        })
+        .catch(error => this.authError.set(this.message(error)));
     }
   }
 
@@ -29,11 +33,27 @@ export class AuthService {
       callback(null);
       return () => undefined;
     }
-    return onAuthStateChanged(this.auth, user => {
-      this.user.set(user);
-      if (user) this.authError.set('');
-      callback(user);
+    let active = true;
+    let unsubscribe: () => void = () => {};
+    void this.auth.authStateReady().then(() => {
+      if (!active) return;
+      unsubscribe = onAuthStateChanged(this.auth!, user => {
+        this.user.set(user);
+        if (user) this.authError.set('');
+        callback(user);
+      });
+    }).catch(error => {
+      this.authError.set(this.message(error));
+      if (active) {
+        const user = this.auth!.currentUser;
+        this.user.set(user);
+        callback(user);
+      }
     });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }
 
   async signInWithGoogle(): Promise<void> {
@@ -42,8 +62,12 @@ export class AuthService {
     const provider = new GoogleAuthProvider();
     const isIPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
     const isMobile = isIPadOS || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if (isMobile) await signInWithRedirect(this.auth, provider);
-    else await signInWithPopup(this.auth, provider);
+    if (isMobile) {
+      await signInWithRedirect(this.auth, provider);
+    } else {
+      const credential = await signInWithPopup(this.auth, provider);
+      this.user.set(credential.user);
+    }
   }
 
   async signOut(): Promise<void> {
