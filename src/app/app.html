@@ -376,15 +376,22 @@
       <button [class.active]="view() === 'queue'" [attr.aria-current]="view() === 'queue' ? 'page' : null" (click)="openQueue()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><path d="m17 16 3 2-3 2"/></svg><span>Cola</span>
       </button>
-      @if (mobileMoreOpen()) {
-        <div class="mobile-more-menu" id="mobile-more-menu" aria-label="Más secciones">
-          <button (click)="openPodcasts()">Podcasts</button>
-          <button (click)="openPodcastLatest()">Últimos episodios</button>
-          <button (click)="openRadios()">Radios</button>
-          <button (click)="openStatistics()">Estadísticas</button>
-          <button (click)="openLogs()">Logs de Alexa</button>
-        </div>
-      }
     </nav>
+    @if (mobileMoreOpen()) {
+      <button class="mobile-more-backdrop" type="button" aria-label="Cerrar menú Más" (click)="toggleMobileMore()"></button>
+      <section class="mobile-more-menu" id="mobile-more-menu" role="dialog" aria-modal="true" aria-labelledby="mobile-more-title">
+        <header class="mobile-more-header">
+          <div><p class="eyebrow">RITMO DIGITAL</p><h2 id="mobile-more-title">Más secciones</h2></div>
+          <button class="mobile-more-close" type="button" aria-label="Cerrar menú Más" (click)="toggleMobileMore()">×</button>
+        </header>
+        <div class="mobile-more-links">
+          <button [class.active]="view() === 'podcasts' || view() === 'podcast'" [attr.aria-current]="view() === 'podcasts' || view() === 'podcast' ? 'page' : null" (click)="openPodcasts()"><span class="mobile-more-icon">◉</span><span>Podcasts</span><b>›</b></button>
+          <button [class.active]="view() === 'podcast-latest'" [attr.aria-current]="view() === 'podcast-latest' ? 'page' : null" (click)="openPodcastLatest()"><span class="mobile-more-icon">✦</span><span>Últimos episodios</span><b>›</b></button>
+          <button [class.active]="view() === 'radios'" [attr.aria-current]="view() === 'radios' ? 'page' : null" (click)="openRadios()"><span class="mobile-more-icon">◉</span><span>Radios</span><b>›</b></button>
+          <button [class.active]="view() === 'stats'" [attr.aria-current]="view() === 'stats' ? 'page' : null" (click)="openStatistics()"><span class="mobile-more-icon">▥</span><span>Estadísticas</span><b>›</b></button>
+          <button [class.active]="view() === 'logs'" [attr.aria-current]="view() === 'logs' ? 'page' : null" (click)="openLogs()"><span class="mobile-more-icon">☷</span><span>Logs de Alexa</span><b>›</b></button>
+        </div>
+      </section>
+    }
   </div>
 }
