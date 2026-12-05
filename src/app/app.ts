@@ -1,5 +1,7 @@
 import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
+import { SwUpdate } from '@angular/service-worker';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { AuthService } from './auth.service';
 import { AlexaLogs } from './alexa-logs';
 import { LibraryItemType, LibraryStatistics, MusicApiService, MusicRadio, Podcast, PodcastEpisode, QueueItem, RandomPreference, SearchEntity, SearchTrack } from './music-api.service';
@@ -16,6 +18,7 @@ type MainView = 'home' | 'search' | 'artists' | 'albums' | 'album' | 'radios' | 
 export class App implements OnDestroy {
   readonly auth = inject(AuthService);
   private readonly api = inject(MusicApiService);
+  private readonly updates = inject(SwUpdate);
 
   @ViewChild('webAudio') webAudio?: ElementRef<HTMLAudioElement>;
   readonly browserTrack = signal<QueueItem | null>(null);
@@ -94,11 +97,13 @@ export class App implements OnDestroy {
   private artistsRequestId = 0;
   private albumsRequestId = 0;
   private authUnsubscribe?: () => void;
+  private updateSubscription?: Subscription;
   private queueRefreshTimer: ReturnType<typeof setInterval>;
   private queueRefreshInFlight = false;
 
   constructor() {
     history.scrollRestoration = 'manual';
+    this.watchForAppUpdates();
     this.queueRefreshTimer = setInterval(() => {
       if (this.view() === 'queue' && this.auth.user() && this.linked() && !document.hidden) {
         void this.refreshQueueSilently();
@@ -173,9 +178,30 @@ export class App implements OnDestroy {
 
   ngOnDestroy(): void {
     this.authUnsubscribe?.();
+    this.updateSubscription?.unsubscribe();
     clearInterval(this.queueRefreshTimer);
     if (this.searchTimer) clearTimeout(this.searchTimer);
     if (this.librarySearchTimer) clearTimeout(this.librarySearchTimer);
+  }
+
+  @HostListener('document:visibilitychange')
+  onVisibilityChange(): void {
+    if (document.visibilityState === 'visible') this.checkForAppUpdate();
+  }
+
+  private watchForAppUpdates(): void {
+    if (!this.updates.isEnabled) return;
+    this.updateSubscription = this.updates.versionUpdates.subscribe(event => {
+      if (event.type === 'VERSION_READY') window.location.reload();
+    });
+    this.checkForAppUpdate();
+  }
+
+  private checkForAppUpdate(): void {
+    if (!this.updates.isEnabled || !('serviceWorker' in navigator)) return;
+    void navigator.serviceWorker.ready
+      .then(() => this.updates.checkForUpdate())
+      .catch(() => undefined);
   }
 
   @HostListener('document:keydown', ['$event'])
