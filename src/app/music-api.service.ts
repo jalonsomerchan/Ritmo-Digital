@@ -248,7 +248,11 @@ export class MusicApiService {
     await firstValueFrom(this.http.post(this.url('podcast_delete'), { id }, { headers: await this.headers() }));
   }
   async addPodcastEpisode(episode_id: number): Promise<void> {
-    await firstValueFrom(this.http.post(this.url('podcast_queue_add'), { episode_id }, { headers: await this.headers() }));
+    await this.addPodcastEpisodes([episode_id]);
+  }
+  async addPodcastEpisodes(episode_ids: number[]): Promise<void> {
+    if (!episode_ids.length) return;
+    await firstValueFrom(this.http.post(this.url('podcast_queue_add'), { episode_ids }, { headers: await this.headers() }));
   }
 
   async getRadios(): Promise<MusicRadio[]> {

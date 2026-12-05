@@ -14,5 +14,75 @@
 html { min-width: 320px; min-height: 100%; }
 body { min-width: 320px; min-height: 100vh; margin: 0; }
 button, input { -webkit-tap-highlight-color: transparent; }
+button { touch-action: manipulation; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #1ed760; outline-offset: 3px; }
 ::selection { color: #06160b; background: #1ed760; }
+
+@media (max-width: 760px) {
+  .app-shell { min-height: 100vh; min-height: 100svh; padding-top: env(safe-area-inset-top, 0px); padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
+  .app-shell .main-area { min-height: 100vh; min-height: 100svh; }
+  .app-shell .content-wrap { padding-bottom: max(28px, env(safe-area-inset-bottom, 0px)); }
+  .app-shell .mobile-nav {
+    position: fixed;
+    z-index: 20;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    justify-content: space-around;
+    height: calc(62px + env(safe-area-inset-bottom, 0px));
+    padding: 5px max(12px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(12px, env(safe-area-inset-left, 0px));
+    border-top: 1px solid #ffffff14;
+    background: rgb(17 19 17 / 94%);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+  .app-shell .mobile-nav > button {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 3px 1px;
+    border: 0;
+    color: #929792;
+    background: transparent;
+    font-size: .64rem;
+    font-weight: 560;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .app-shell .mobile-nav > button > span { font-size: .64rem; }
+  .app-shell .mobile-nav > button > svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .app-shell .mobile-nav > button.active { color: #1ed760; }
+  .app-shell .mobile-nav > button:active { color: #fff; background: #ffffff0b; }
+  .app-shell .mobile-more-menu {
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+    display: grid;
+    width: min(230px, calc(100vw - 24px));
+    gap: 2px;
+    padding: 7px;
+    border: 1px solid #343a35;
+    border-radius: 14px;
+    background: #1b1e1b;
+    box-shadow: 0 16px 42px #000b;
+  }
+  .app-shell .mobile-more-menu button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; color: #f0f3f0; background: transparent; text-align: left; font-size: .82rem; }
+  .app-shell .mobile-more-menu button:active { background: #303630; }
+}
+
+@media (max-width: 360px) {
+  .app-shell .mobile-nav { padding-inline: max(6px, env(safe-area-inset-left, 0px)); }
+  .app-shell .mobile-nav > button { font-size: .6rem; }
+  .app-shell .mobile-nav > button > span { font-size: .6rem; }
+  .app-shell .mobile-nav > button > svg { width: 20px; height: 20px; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .app-shell .mobile-nav { background: #111311; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

@@ -1,6 +1,6 @@
 @if (booting()) {
   <main class="boot-screen" aria-label="Cargando">
-    <span class="brand-mark"><span></span><span></span><span></span></span>
+    <span class="boot-disc" aria-hidden="true"><span class="brand-mark"><span></span><span></span><span></span></span></span>
     <span class="boot-label">Preparando tu música…</span>
   </main>
 } @else if (!auth.configured) {
@@ -107,7 +107,7 @@
           <app-alexa-logs />
         } @else if (view() === 'podcast-latest') {
           <section class="catalog-view podcast-latest-view">
-            <div class="page-heading latest-heading"><div><p class="eyebrow">PODCASTS · NOVEDADES</p><h1>Lo último <em>para escuchar.</em></h1><p>Los episodios más recientes de todos tus programas, en un solo lugar.</p></div><button class="button episode-queue" (click)="openPodcasts()">Mis programas →</button></div>
+            <div class="page-heading latest-heading"><div><p class="eyebrow">PODCASTS · NOVEDADES</p><h1>Lo último <em>para escuchar.</em></h1><p>Los episodios más recientes de todos tus programas, en un solo lugar.</p></div><div class="podcast-bulk-actions"><button class="button episode-queue" (click)="queueLatestPodcastEpisodes()" [disabled]="busy() || podcastLoading()">▶ Añadir últimos 30 a la cola</button><button class="button episode-queue" (click)="openPodcasts()">Mis programas →</button></div></div>
             <div class="latest-toolbar"><div><span class="eyebrow">RECIÉN PUBLICADOS</span><h2>Últimos episodios</h2></div><button class="latest-filter" [class.active]="latestUnheardOnly()" [attr.aria-pressed]="latestUnheardOnly()" (click)="latestUnheardOnly.set(!latestUnheardOnly()); latestLimit.set(30)">◉ Solo sin escuchar</button></div>
             @if (!podcastLoading() && !latestEpisodes().length) { <div class="podcast-empty"><span>◉</span><strong>{{ podcasts().length ? 'No hay episodios para mostrar' : 'Aún no tienes programas' }}</strong><p>{{ podcasts().length ? 'Prueba a cambiar el filtro o vuelve más tarde.' : 'Añade un podcast para descubrir sus últimos episodios.' }}</p>@if (podcastHasMore()) { <button class="button episode-queue" (click)="loadPodcastEpisodes(true)">Buscar más episodios</button> } <button class="button episode-queue" (click)="openPodcasts()">Ver podcasts</button></div> }
             @if (latestEpisodes().length) { <div class="latest-list">@for (episode of latestEpisodes(); track episode.id) {
@@ -117,9 +117,9 @@
           </section>
         } @else if (view() === 'podcasts') {
           <section class="catalog-view podcast-view">
-            <div class="podcast-hero"><div><p class="eyebrow">TU COLECCIÓN · PODCASTS</p><h1>Historias que <em>te acompañan.</em></h1><p>Tus programas y episodios, listos para escucharlos aquí o añadirlos a la cola de Alexa.</p></div><div class="podcast-hero-icon" aria-hidden="true">◉</div></div>
+            <div class="page-heading"><div><p class="eyebrow">TU COLECCIÓN · PODCASTS</p><h1>Podcasts</h1><p>Tus programas y episodios, listos para escucharlos aquí o añadirlos a la cola de Alexa.</p></div></div>
             <form class="podcast-form" (submit)="$event.preventDefault(); addPodcast()"><div><label for="podcast-url">Añade un programa <small>Pega la dirección HTTPS de su feed RSS</small></label><div class="podcast-form-controls"><input id="podcast-url" type="url" required placeholder="https://ejemplo.com/feed.xml" [ngModel]="podcastUrl()" (ngModelChange)="podcastUrl.set($event)" name="podcastUrl"><button class="button primary" type="submit" [disabled]="busy()">＋ Añadir podcast</button></div></div></form>
-            <div class="podcast-list-heading"><div><p class="eyebrow">TU BIBLIOTECA</p><h2>Programas</h2></div><div class="podcast-heading-actions"><span>{{ podcasts().length }} en tu colección</span><button class="podcast-latest-link" (click)="openPodcastLatest()">Últimos episodios →</button></div></div>
+            <div class="podcast-list-heading"><div><p class="eyebrow">TU BIBLIOTECA</p><h2>Programas</h2></div><div class="podcast-heading-actions"><span>{{ podcasts().length }} en tu colección</span><button class="button episode-queue" (click)="queueLatestPodcastEpisodes()" [disabled]="busy() || podcastLoading()">▶ Añadir últimos 30 a la cola</button><button class="podcast-latest-link" (click)="openPodcastLatest()">Últimos episodios →</button></div></div>
             @if (podcastLoading()) { <div class="album-grid skeleton-grid" role="status" aria-label="Cargando podcasts">@for (card of skeletonCards; track card) { <article class="album-card skeleton-card"><span class="skeleton skeleton-cover"></span><span class="skeleton skeleton-line skeleton-title"></span><span class="skeleton skeleton-line skeleton-meta"></span><span class="skeleton skeleton-button"></span></article> }</div> }
             @else if (!podcasts().length) { <div class="podcast-empty"><span>◉</span><strong>Tu próxima historia empieza aquí</strong><p>Añade el feed RSS de un podcast para descubrir sus episodios.</p></div> }
             @if (!podcastLoading() && podcasts().length) {
@@ -147,10 +147,11 @@
               @for (podcast of podcasts(); track podcast.id) {
                 @if (+podcast.id === selectedPodcast()) {
                   <article class="podcast-detail">
-                    <header class="podcast-detail-hero">
+                    <header class="podcast-detail-heading">
                       <div class="podcast-detail-art">@if (podcast.artwork_url) { <img [src]="podcast.artwork_url" alt=""> } @else { <span aria-hidden="true">◉</span> }</div>
-                      <div class="podcast-detail-copy"><p class="eyebrow">TU BIBLIOTECA / PODCAST</p><h1>{{ podcast.title }}</h1><p>Un espacio para escuchar a tu ritmo.</p><span class="podcast-detail-tag">◉ &nbsp; PROGRAMA</span></div>
+                      <div class="podcast-detail-copy"><p class="eyebrow">TU BIBLIOTECA / PODCAST</p><h1>{{ podcast.title }}</h1><p>Un espacio para escuchar a tu ritmo.</p></div>
                     </header>
+                    <button class="button episode-queue podcast-program-queue" (click)="queueLatestPodcastEpisodes(+podcast.id)" [disabled]="busy() || podcastLoading()">▶ Añadir últimos 30 episodios a la cola</button>
                     <div class="podcast-episode-heading"><div><p class="eyebrow">EN ESTE PROGRAMA</p><h2>Episodios</h2></div><span>Del más reciente al más antiguo</span></div>
                     <div class="podcast-detail-list">
                       @for (episode of podcastEpisodes(); track episode.id; let i = $index) {
@@ -263,7 +264,7 @@
           </section>
         } @else if (view() === 'stats') {
           <section class="stats-view">
-            <div class="stats-hero"><div><p class="eyebrow">ALEXA · TU ACTIVIDAD</p><h1>Lo que has<br><em>escuchado.</em></h1><p>Reproducciones completadas, canciones que has saltado y los artistas de álbumes que más has escuchado.</p></div><div class="stats-hero-art" aria-hidden="true"><div class="stats-disc"><span>RD</span></div><i>♫</i><b>♪</b></div><button class="stats-refresh" (click)="openStatistics()" [disabled]="statisticsLoading()" aria-label="Actualizar estadísticas" title="Actualizar estadísticas">{{ statisticsLoading() ? '…' : '↻' }}</button></div>
+            <div class="page-heading stats-heading"><div><p class="eyebrow">ALEXA · TU ACTIVIDAD</p><h1>Estadísticas</h1><p>Reproducciones completadas, canciones que has saltado y los artistas de álbumes que más has escuchado.</p></div><button class="stats-refresh" (click)="openStatistics()" [disabled]="statisticsLoading()" aria-label="Actualizar estadísticas" title="Actualizar estadísticas">{{ statisticsLoading() ? '…' : '↻' }}</button></div>
             @if (statisticsLoading() && !statistics()) {
               <div class="stats-kpis stats-skeleton" role="status" aria-label="Calculando estadísticas">@for (card of skeletonCards.slice(0, 4); track card) { <article class="stats-kpi"><span class="skeleton skeleton-line skeleton-meta"></span><span class="skeleton skeleton-line skeleton-title"></span><span class="skeleton skeleton-line skeleton-meta"></span></article> }</div>
               <div class="stats-panels stats-skeleton-panels" aria-hidden="true">@for (card of skeletonCards.slice(0, 4); track card) { <section class="stats-panel"><span class="skeleton skeleton-line skeleton-meta"></span><span class="skeleton skeleton-line skeleton-title"></span><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line"></span></section> }</div>
@@ -342,8 +343,6 @@
           </section>
         } @else {
           <section class="home-view">
-            <div class="home-hero"><div class="hero-copy"><p class="eyebrow">TU MÚSICA, EN UN SOLO LUGAR</p><h1>Lo que quieres<br>escuchar, <em>ahora.</em></h1><p>Explora tu biblioteca de iBroadcast y pon álbumes y artistas en la cola de Alexa.</p><button class="button hero-button" (click)="openSearch()"><span>⌕</span> Encuentra música</button></div><div class="hero-art"><div class="hero-disc"><span>RD</span></div><div class="hero-glow"></div></div></div>
-            <div class="home-shortcuts"><button (click)="openAlbums()"><span class="shortcut-icon albums-icon">▦</span><span>Ver álbumes</span><b>→</b></button><button (click)="openArtists()"><span class="shortcut-icon artists-icon">♬</span><span>Explorar artistas</span><b>→</b></button><button class="random-group-shortcut" (click)="playRandomGroup()" [disabled]="busy()" aria-label="Reproducir un grupo aleatorio con más de 10 canciones"><span class="shortcut-icon random-group-icon">⤨</span><span>Grupo aleatorio <small>Artista con más de 10 canciones</small></span><b>▶</b></button><button (click)="openQueue()"><span class="shortcut-icon queue-shortcut">≋</span><span>Cola de Alexa <small>{{ pendingCount() }} pendientes</small></span><b>→</b></button></div>
             <div class="home-section-head"><div><p class="eyebrow">IBROADCAST</p><h2>Álbumes para descubrir</h2></div><button (click)="openAlbums()">Mostrar todos <span>→</span></button></div>
             @if (albumsLoading()) { <div class="album-grid home-albums skeleton-grid" role="status" aria-label="Cargando álbumes">@for (card of skeletonCards; track card) { <article class="album-card skeleton-card"><span class="skeleton skeleton-cover"></span><span class="skeleton skeleton-line skeleton-title"></span><span class="skeleton skeleton-line skeleton-meta"></span></article> }</div> }
             @else { <div class="album-grid home-albums">@for (album of albums().slice(0, 6); track album.id ?? album.name) { <article class="album-card"><div class="track-menu-wrap card-entity-menu"><button class="track-menu-trigger" [attr.aria-label]="'Más opciones para ' + album.name" [attr.aria-expanded]="openActionMenuId() === entityMenuKey('album', album.id)" (click)="toggleActionMenu(entityMenuKey('album', album.id))" [disabled]="busy()">☰</button>@if (openActionMenuId() === entityMenuKey('album', album.id)) { <div class="track-menu" role="menu"><button role="menuitem" (click)="addAlbumNext(album)" [disabled]="busy()">Añadir a continuación</button><button role="menuitem" (click)="addAlbumLast(album)" [disabled]="busy()">Añadir la última</button><button role="menuitem" (click)="playAlbum(album)" [disabled]="busy()">Sustituir cola</button><button role="menuitem" (click)="openAlbum(album)">Ver disco</button><button role="menuitem" (click)="toggleEntityRandom('album', album, 'exclude_random')">{{ isExcluded('album', album.id, 'exclude_random') ? 'Incluir en aleatorio' : 'Excluir de aleatorio' }}</button><button role="menuitem" (click)="toggleEntityRandom('album', album, 'exclude_group_random')">{{ isExcluded('album', album.id, 'exclude_group_random') ? 'Incluir en grupo aleatorio' : 'Excluir de grupo aleatorio' }}</button></div> }</div><div class="album-cover" [class]="'album-cover ' + entityArt(album)">@if (album.artwork_url) { <img [src]="album.artwork_url" [alt]="'Carátula de ' + album.name" loading="lazy"> } @else { <span>{{ album.name.charAt(0).toUpperCase() }}</span> }<button class="play-fab" (click)="playAlbum(album)" [disabled]="busy()" [attr.aria-label]="'Reproducir ' + album.name + ' y sustituir la cola de Alexa'" title="Sustituye toda la cola de Alexa">▶</button></div><strong>{{ album.name }}</strong><span>{{ album.artist || 'Artista desconocido' }}@if (album.year) { · {{ album.year }} }</span></article> }</div> }
@@ -361,6 +360,31 @@
       <div class="player-center"><div class="player-controls"><span class="player-label">REPRODUCTOR WEB</span><button class="player-play" (click)="toggleBrowserPlayback()" [disabled]="browserLoading() || (!browserTrack() && !queue().length)" [attr.aria-label]="browserPlaying() ? 'Pausar' : 'Reproducir'">{{ browserPlaying() ? '❚❚' : '▶' }}</button><button class="player-skip" (click)="browserNext()" [disabled]="!browserTrack() || browserLoading()" aria-label="Siguiente audio" title="Siguiente">▸▸<span>│</span></button></div><div class="player-progress"><span>{{ browserTime(browserPosition()) }}</span><input type="range" min="0" [max]="browserDuration() || 0" step="1" [value]="browserPosition()" [disabled]="!browserDuration()" (input)="seekBrowser($event)" aria-label="Posición de reproducción"><span>{{ browserTime(browserDuration()) }}</span></div></div>
       <div class="player-extra"><span aria-hidden="true">◖))</span><input type="range" min="0" max="1" step="0.05" [value]="browserVolume()" (input)="setBrowserVolume($event)" aria-label="Volumen"><button (click)="openQueue()" aria-label="Abrir cola" title="Abrir cola">≋</button></div>
     </aside>
-    <nav class="mobile-nav" aria-label="Navegación móvil"><button [class.active]="view() === 'home'" (click)="openHome()"><span>⌂</span> Inicio</button><button [class.active]="view() === 'search'" (click)="openSearch()"><span>⌕</span> Buscar</button><button [class.active]="view() === 'albums' || view() === 'artists' || view() === 'album'" (click)="openAlbums()"><span>▦</span> Biblioteca</button><button [class.active]="view() === 'stats'" (click)="openStatistics()"><span>▥</span> Estadísticas</button><button [class.active]="view() === 'podcasts' || view() === 'podcast' || view() === 'podcast-latest'" (click)="openPodcasts()"><span>◉</span> Podcasts</button><button [class.active]="view() === 'radios'" (click)="openRadios()"><span>◉</span> Radios</button><button [class.active]="view() === 'logs'" (click)="openLogs()"><span>☷</span> Logs</button><button [class.active]="view() === 'queue'" (click)="openQueue()"><span>≋</span> Cola</button></nav>
+    <nav class="mobile-nav" aria-label="Navegación móvil">
+      <button [class.active]="view() === 'home'" [attr.aria-current]="view() === 'home' ? 'page' : null" (click)="openHome()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span>
+      </button>
+      <button [class.active]="view() === 'search'" [attr.aria-current]="view() === 'search' ? 'page' : null" (click)="openSearch()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><span>Buscar</span>
+      </button>
+      <button [class.active]="view() === 'albums' || view() === 'artists' || view() === 'album'" [attr.aria-current]="view() === 'albums' || view() === 'artists' || view() === 'album' ? 'page' : null" (click)="openAlbums()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Biblioteca</span>
+      </button>
+      <button [class.active]="mobileMoreOpen() || view() === 'radios' || view() === 'stats' || view() === 'logs' || view() === 'podcasts' || view() === 'podcast' || view() === 'podcast-latest'" [attr.aria-expanded]="mobileMoreOpen()" aria-haspopup="true" aria-controls="mobile-more-menu" (click)="toggleMobileMore()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span>Más</span>
+      </button>
+      <button [class.active]="view() === 'queue'" [attr.aria-current]="view() === 'queue' ? 'page' : null" (click)="openQueue()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><path d="m17 16 3 2-3 2"/></svg><span>Cola</span>
+      </button>
+      @if (mobileMoreOpen()) {
+        <div class="mobile-more-menu" id="mobile-more-menu" aria-label="Más secciones">
+          <button (click)="openPodcasts()">Podcasts</button>
+          <button (click)="openPodcastLatest()">Últimos episodios</button>
+          <button (click)="openRadios()">Radios</button>
+          <button (click)="openStatistics()">Estadísticas</button>
+          <button (click)="openLogs()">Logs de Alexa</button>
+        </div>
+      }
+    </nav>
   </div>
 }

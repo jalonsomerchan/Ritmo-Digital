@@ -4,6 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "node scripts/sync-environments.mjs local && ng serve",
+    "dev": "node scripts/sync-environments.mjs local && ng serve",
     "build": "node scripts/sync-environments.mjs production && ng build --configuration production",
     "build:development": "node scripts/sync-environments.mjs local && ng build --configuration development",
     "watch": "node scripts/sync-environments.mjs local && ng build --watch --configuration development",

@@ -34,6 +34,7 @@ export class App implements OnDestroy {
   readonly updatingEpisode = signal<number | null>(null);
   private browserRequest = 0;
   readonly view = signal<MainView>('home');
+  readonly mobileMoreOpen = signal(false);
   readonly queue = signal<QueueItem[]>([]);
   readonly artists = signal<SearchEntity[]>([]);
   readonly albums = signal<SearchEntity[]>([]);
@@ -133,8 +134,13 @@ export class App implements OnDestroy {
   }
 
   private setRoute(path: string): void {
+    this.mobileMoreOpen.set(false);
     if (location.hash !== '#/' + path) history.pushState(null, '', '#/' + path);
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }
+
+  toggleMobileMore(): void {
+    this.mobileMoreOpen.update(open => !open);
   }
 
   @HostListener('window:popstate')
@@ -621,6 +627,16 @@ export class App implements OnDestroy {
 
   async queuePodcastEpisode(episode: PodcastEpisode): Promise<void> {
     await this.updateEntityQueue(() => this.api.addPodcastEpisode(episode.id), `«${episode.title}» añadido a la cola`);
+  }
+
+  async queueLatestPodcastEpisodes(podcastId?: number): Promise<void> {
+    if (this.busy()) return;
+    await this.updateEntityQueue(async () => {
+      const result = await this.api.getPodcasts(podcastId, 0, true);
+      const episodes = result.episodes ?? [];
+      if (!episodes.length) throw new Error('No hay episodios disponibles para añadir.');
+      await this.api.addPodcastEpisodes(episodes.map(episode => Number(episode.id)));
+    }, podcastId ? 'Los últimos 30 episodios del programa se han añadido a la cola' : 'Los últimos 30 episodios de tus podcasts se han añadido a la cola');
   }
 
   async openRadios(): Promise<void> {
