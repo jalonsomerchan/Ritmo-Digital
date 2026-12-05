@@ -96,7 +96,7 @@
     <main class="main-area">
       <header class="topbar">
         <div class="breadcrumbs"><span>Ritmo Digital</span><span class="crumb-slash">/</span><strong>{{ view() === 'home' ? 'Inicio' : view() === 'artists' ? 'Artistas' : view() === 'albums' || view() === 'album' ? 'Álbumes' : view() === 'podcasts' || view() === 'podcast' ? 'Podcasts' : view() === 'podcast-latest' ? 'Últimos episodios' : view() === 'radios' ? 'Radios' : view() === 'stats' ? 'Estadísticas' : view() === 'logs' ? 'Logs de Alexa' : view() === 'queue' ? 'Cola de Alexa' : 'Buscar' }}</strong></div>
-        <div class="top-actions"><span class="connection-label"><i></i> Conectado</span><button class="icon-button refresh-button" aria-label="Actualizar cola" title="Actualizar cola" (click)="loadDashboard()" [disabled]="loadingQueue()">↻</button><button class="button sync-library-button" [class.syncing]="syncingLibrary()" (click)="syncLibrary()" [disabled]="syncingLibrary()" [attr.aria-label]="syncingLibrary() ? 'Sincronizando biblioteca' : 'Sincronizar biblioteca'" title="Sincronizar biblioteca"><span aria-hidden="true">↻</span><span class="sync-library-label">{{ syncingLibrary() ? 'Sincronizando…' : 'Sincronizar' }}</span></button><button class="button small-search" (click)="openSearch()"><span>⌕</span> Buscar música</button></div>
+        <div class="top-actions"><span class="connection-label"><i></i> Conectado</span><button class="button sync-library-button" [class.syncing]="syncingLibrary()" (click)="syncLibrary()" [disabled]="syncingLibrary()" [attr.aria-label]="syncingLibrary() ? 'Sincronizando biblioteca' : 'Sincronizar biblioteca'" title="Sincronizar biblioteca"><span aria-hidden="true">↻</span><span class="sync-library-label">{{ syncingLibrary() ? 'Sincronizando…' : 'Sincronizar' }}</span></button><button class="button small-search" (click)="openSearch()" aria-label="Buscar música" title="Buscar música"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"></circle><path d="m16 16 4 4"></path></svg><span class="small-search-label">Buscar música</span></button></div>
       </header>
 
       <div class="content-wrap">
@@ -117,11 +117,20 @@
           </section>
         } @else if (view() === 'podcasts') {
           <section class="catalog-view podcast-view">
-            <div class="page-heading"><div><p class="eyebrow">TU COLECCIÓN · PODCASTS</p><h1>Podcasts</h1><p>Tus programas y episodios, listos para escucharlos aquí o añadirlos a la cola de Alexa.</p></div></div>
-            <form class="podcast-form" (submit)="$event.preventDefault(); addPodcast()"><div><label for="podcast-url">Añade un programa <small>Pega la dirección HTTPS de su feed RSS</small></label><div class="podcast-form-controls"><input id="podcast-url" type="url" required placeholder="https://ejemplo.com/feed.xml" [ngModel]="podcastUrl()" (ngModelChange)="podcastUrl.set($event)" name="podcastUrl"><button class="button primary" type="submit" [disabled]="busy()">＋ Añadir podcast</button></div></div></form>
+            <div class="page-heading podcast-page-heading"><div><p class="eyebrow">TU COLECCIÓN · PODCASTS</p><h1>Podcasts</h1><p>Tus programas y episodios, listos para escucharlos aquí o añadirlos a la cola de Alexa.</p></div><button class="button primary" type="button" (click)="openPodcastDialog()">＋ Añadir podcast</button></div>
+            <dialog #podcastDialog class="podcast-dialog" aria-labelledby="podcast-dialog-title" aria-describedby="podcast-dialog-description" (cancel)="busy() && $event.preventDefault()">
+              <form class="podcast-dialog-form" (submit)="$event.preventDefault(); addPodcast()">
+                <div class="podcast-dialog-header"><div><p class="eyebrow">TU COLECCIÓN</p><h2 id="podcast-dialog-title">Añadir podcast</h2></div><button class="icon-button" type="button" aria-label="Cerrar" (click)="closePodcastDialog()" [disabled]="busy()">×</button></div>
+                <p id="podcast-dialog-description">Pega la dirección HTTPS del feed RSS del programa que quieres escuchar.</p>
+                <label for="podcast-url">Dirección del feed RSS</label>
+                <input id="podcast-url" type="url" required pattern="https://.*" placeholder="https://ejemplo.com/feed.xml" autocomplete="url" autofocus [ngModel]="podcastUrl()" (ngModelChange)="podcastUrl.set($event)" name="podcastUrl">
+                @if (podcastError()) { <p class="podcast-dialog-error" role="alert">{{ podcastError() }}</p> }
+                <div class="podcast-dialog-actions"><button class="button dialog-cancel" type="button" (click)="closePodcastDialog()" [disabled]="busy()">Cancelar</button><button class="button primary" type="submit" [disabled]="busy()">{{ busy() ? 'Añadiendo…' : 'Añadir podcast' }}</button></div>
+              </form>
+            </dialog>
             <div class="podcast-list-heading"><div><p class="eyebrow">TU BIBLIOTECA</p><h2>Programas</h2></div><div class="podcast-heading-actions"><span>{{ podcasts().length }} en tu colección</span><button class="button episode-queue" (click)="queueLatestPodcastEpisodes()" [disabled]="busy() || podcastLoading()">▶ Añadir últimos 30 a la cola</button><button class="podcast-latest-link" (click)="openPodcastLatest()">Últimos episodios →</button></div></div>
             @if (podcastLoading()) { <div class="album-grid skeleton-grid" role="status" aria-label="Cargando podcasts">@for (card of skeletonCards; track card) { <article class="album-card skeleton-card"><span class="skeleton skeleton-cover"></span><span class="skeleton skeleton-line skeleton-title"></span><span class="skeleton skeleton-line skeleton-meta"></span><span class="skeleton skeleton-button"></span></article> }</div> }
-            @else if (!podcasts().length) { <div class="podcast-empty"><span>◉</span><strong>Tu próxima historia empieza aquí</strong><p>Añade el feed RSS de un podcast para descubrir sus episodios.</p></div> }
+            @else if (!podcasts().length) { <div class="podcast-empty"><span>◉</span><strong>Tu próxima historia empieza aquí</strong><p>Añade el feed RSS de un podcast para descubrir sus episodios.</p><button class="button primary" type="button" (click)="openPodcastDialog()">＋ Añadir podcast</button></div> }
             @if (!podcastLoading() && podcasts().length) {
               <div class="album-grid podcast-grid" role="list">
                 @for (podcast of podcasts(); track podcast.id) {
@@ -312,7 +321,7 @@
           <section class="queue-view">
             <div class="page-heading queue-heading">
               <div><p class="eyebrow">TU MÚSICA · EN DIRECTO</p><h1>La cola <em>suena así.</em></h1><p>Organiza lo que Alexa reproducirá a continuación.</p></div>
-              <div class="queue-heading-actions"><button class="button add-music" (click)="openSearch()"><span>＋</span> Añadir música</button><button class="icon-button more-queue" aria-label="Vaciar cola pendiente" title="Vaciar cola pendiente" (click)="clearPending()" [disabled]="pendingCount() === 0 || busy()">···</button></div>
+              <div class="queue-heading-actions"><button class="icon-button" aria-label="Actualizar cola" title="Actualizar cola" (click)="loadDashboard()" [disabled]="loadingQueue()">↻</button><button class="button add-music" (click)="openSearch()"><span>＋</span> Añadir música</button><button class="icon-button more-queue" aria-label="Vaciar cola pendiente" title="Vaciar cola pendiente" (click)="clearPending()" [disabled]="pendingCount() === 0 || busy()">···</button></div>
             </div>
 
             @if (loadingQueue() && !queue().length) {
@@ -339,7 +348,7 @@
               }
               @if (editableQueue().length) { <div class="queue-hint"><span>✧</span> Arrastra para reordenar <i></i> Las canciones enviadas a Alexa quedan protegidas</div> }
             }
-            <div class="queue-footer"><span>RITMO DIGITAL <i>•</i> TU MÚSICA, EN ORDEN</span><button (click)="loadDashboard()">Última sincronización <span>↻</span></button></div>
+            <div class="queue-footer"><span>RITMO DIGITAL <i>•</i> TU MÚSICA, EN ORDEN</span><button (click)="loadDashboard()">Actualizar cola <span>↻</span></button></div>
           </section>
         } @else {
           <section class="home-view">

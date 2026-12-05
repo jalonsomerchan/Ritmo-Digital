@@ -20,6 +20,7 @@ export class App implements OnDestroy {
   private readonly api = inject(MusicApiService);
   private readonly updates = inject(SwUpdate);
 
+  @ViewChild('podcastDialog') podcastDialog?: ElementRef<HTMLDialogElement>;
   @ViewChild('webAudio') webAudio?: ElementRef<HTMLAudioElement>;
   readonly browserTrack = signal<QueueItem | null>(null);
   readonly browserUrl = signal('');
@@ -43,6 +44,7 @@ export class App implements OnDestroy {
   readonly podcasts = signal<Podcast[]>([]);
   readonly podcastEpisodes = signal<PodcastEpisode[]>([]);
   readonly podcastUrl = signal('');
+  readonly podcastError = signal('');
   readonly podcastLoading = signal(false);
   readonly podcastHasMore = signal(false);
   private podcastRequest = 0;
@@ -212,6 +214,7 @@ export class App implements OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   onGlobalKeydown(event: KeyboardEvent): void {
+    if (this.podcastDialog?.nativeElement.open) return;
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && this.auth.user()) {
       event.preventDefault();
       this.openSearch();
@@ -498,11 +501,25 @@ export class App implements OnDestroy {
     } catch (error) { if (request === this.podcastRequest) this.error.set(this.apiMessage(error)); }
     finally { if (request === this.podcastRequest) this.podcastLoading.set(false); }
   }
+  openPodcastDialog(): void {
+    this.podcastError.set('');
+    this.podcastDialog?.nativeElement.showModal();
+  }
+
+  closePodcastDialog(): void {
+    if (!this.busy()) this.podcastDialog?.nativeElement.close();
+  }
+
   async addPodcast(): Promise<void> {
     const url = this.podcastUrl().trim(); if (!url || this.busy()) return;
-    this.busy.set(true); this.error.set('');
-    try { await this.api.addPodcast(url); this.podcastUrl.set(''); await this.loadPodcasts(); this.notice.set('Podcast añadido.'); }
-    catch (error) { this.error.set(this.apiMessage(error)); }
+    this.busy.set(true); this.podcastError.set('');
+    try {
+      await this.api.addPodcast(url);
+      this.podcastUrl.set('');
+      this.podcastDialog?.nativeElement.close();
+      await this.loadPodcasts();
+      this.notice.set('Podcast añadido.');
+    } catch (error) { this.podcastError.set(this.apiMessage(error)); }
     finally { this.busy.set(false); }
   }
   async deletePodcast(podcast: Podcast): Promise<void> {
