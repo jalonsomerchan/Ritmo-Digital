@@ -7,7 +7,17 @@ import { AlexaLogs } from './alexa-logs';
 import { LibraryItemType, LibraryStatistics, MusicApiService, MusicRadio, Podcast, PodcastEpisode, QueueItem, RandomPreference, SearchEntity, SearchTrack } from './music-api.service';
 
 type SearchType = 'all' | 'track' | 'artist' | 'album' | 'playlist' | 'genre';
-type MainView = 'home' | 'search' | 'artists' | 'albums' | 'album' | 'radios' | 'podcasts' | 'podcast' | 'podcast-latest' | 'stats' | 'queue' | 'logs';
+type MainView = 'home' | 'search' | 'artists' | 'albums' | 'album' | 'radios' | 'online-radios' | 'podcasts' | 'podcast' | 'podcast-latest' | 'stats' | 'queue' | 'logs';
+
+interface OnlineRadio {
+  id: string;
+  name: string;
+  country: string;
+  category: string;
+  logo?: string;
+  website?: string;
+  streams: Array<{ format: string; url: string }>;
+}
 
 @Component({
   selector: 'app-root',
@@ -41,6 +51,20 @@ export class App implements OnDestroy {
   readonly albums = signal<SearchEntity[]>([]);
   readonly preferences = signal<Record<string, RandomPreference>>({});
   readonly radios = signal<MusicRadio[]>([]);
+  readonly onlineRadios = signal<OnlineRadio[]>([]);
+  readonly onlineRadioSearch = signal('');
+  readonly onlineRadioFavorites = signal<string[]>(this.readOnlineRadioFavorites());
+  readonly onlineRadioFavoritesOnly = signal(false);
+  readonly onlineRadiosLoading = signal(false);
+  readonly onlineRadiosError = signal('');
+  readonly filteredOnlineRadios = computed(() => {
+    const query = this.onlineRadioSearch().trim().toLocaleLowerCase('es');
+    const favorites = new Set(this.onlineRadioFavorites());
+    return this.onlineRadios().filter(radio =>
+      (!this.onlineRadioFavoritesOnly() || favorites.has(radio.id)) &&
+      (!query || `${radio.name} ${radio.country} ${radio.category}`.toLocaleLowerCase('es').includes(query))
+    ).sort((a, b) => Number(favorites.has(b.id)) - Number(favorites.has(a.id)));
+  });
   readonly podcasts = signal<Podcast[]>([]);
   readonly podcastEpisodes = signal<PodcastEpisode[]>([]);
   readonly podcastUrl = signal('');
@@ -175,6 +199,7 @@ export class App implements OnDestroy {
           else if (/^\d+$/.test(id)) { this.selectedPodcast.set(Number(id)); this.view.set('podcast'); await this.loadPodcastEpisodes(); }
           else await this.openPodcasts();
           break;
+        case 'emisoras-online': await this.openOnlineRadios(); break;
         case 'radios': await this.openRadios(); break;
         case 'estadisticas': await this.openStatistics(); break;
         case 'logs': this.openLogs(); break;
@@ -190,6 +215,7 @@ export class App implements OnDestroy {
     clearInterval(this.queueRefreshTimer);
     if (this.searchTimer) clearTimeout(this.searchTimer);
     if (this.librarySearchTimer) clearTimeout(this.librarySearchTimer);
+    this.clearMediaSession();
   }
 
   @HostListener('document:visibilitychange')
@@ -562,6 +588,7 @@ export class App implements OnDestroy {
       const audio = await this.api.getQueueAudio(item.track_id);
       if (request !== this.browserRequest) return;
       this.browserTrack.set(item);
+      this.updateMediaSession(item);
       this.browserPosition.set(0);
       this.browserDuration.set(0);
       this.browserUrl.set(audio.url);
@@ -575,6 +602,44 @@ export class App implements OnDestroy {
     } finally {
       if (request === this.browserRequest) this.browserLoading.set(false);
     }
+  }
+
+  private updateMediaSession(item: QueueItem): void {
+    if (!('mediaSession' in navigator) || !('MediaMetadata' in window)) return;
+
+    const episodeId = item.track_id.startsWith('podcast:') ? Number(item.track_id.slice(8)) : null;
+    const episode = episodeId ? this.podcastEpisodes().find(candidate => Number(candidate.id) === episodeId) : undefined;
+    const podcast = episode ? this.podcastForEpisode(episode) : undefined;
+    const title = episode?.title || item.title || 'Reproduciendo';
+    const artist = episode ? (podcast?.title || item.artist || 'Podcast') : (item.artist || 'Artista desconocido');
+    const album = episode ? podcast?.title : (item.album || undefined);
+    const artworkUrl = episode?.artwork_url || item.artwork_url;
+    const artwork = artworkUrl ? [{ src: artworkUrl, sizes: '512x512', type: this.artworkMimeType(artworkUrl) }] : [];
+
+    navigator.mediaSession.metadata = new MediaMetadata({ title, artist, album, artwork });
+    this.setMediaSessionAction('play', () => { void this.toggleBrowserPlayback(); });
+    this.setMediaSessionAction('pause', () => this.webAudio?.nativeElement.pause());
+    this.setMediaSessionAction('nexttrack', () => { void this.browserNext(); });
+  }
+
+  private artworkMimeType(url: string): string {
+    const path = url.split(/[?#]/, 1)[0].toLowerCase();
+    if (path.endsWith('.png')) return 'image/png';
+    if (path.endsWith('.webp')) return 'image/webp';
+    if (path.endsWith('.avif')) return 'image/avif';
+    return 'image/jpeg';
+  }
+
+  private clearMediaSession(): void {
+    if (!('mediaSession' in navigator)) return;
+    navigator.mediaSession.metadata = null;
+    for (const action of ['play', 'pause', 'nexttrack'] as MediaSessionAction[]) {
+      this.setMediaSessionAction(action, null);
+    }
+  }
+
+  private setMediaSessionAction(action: MediaSessionAction, handler: MediaSessionActionHandler | null): void {
+    try { navigator.mediaSession.setActionHandler(action, handler); } catch { /* Action is not supported by this browser. */ }
   }
 
   async playPodcastInBrowser(episode: PodcastEpisode): Promise<void> {
@@ -662,6 +727,98 @@ export class App implements OnDestroy {
     this.radioSearch.set('');
     this.startNewRadio();
     await Promise.all([this.loadArtists(''), this.loadRadios()]);
+  }
+
+  async openOnlineRadios(): Promise<void> {
+    this.setRoute('emisoras-online');
+    this.view.set('online-radios');
+    await this.loadOnlineRadios();
+  }
+
+  private async loadOnlineRadios(): Promise<void> {
+    if (this.onlineRadios().length || this.onlineRadiosLoading()) return;
+    this.onlineRadiosLoading.set(true);
+    this.onlineRadiosError.set('');
+    try {
+      const response = await fetch('https://www.tdtchannels.com/lists/radio.json');
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const data = await response.json() as { countries?: Array<{ name?: string; ambits?: Array<{ name?: string; channels?: Array<{ name?: string; logo?: string; web?: string; options?: Array<{ format?: string; url?: string }> }> }> }> };
+      const radios: OnlineRadio[] = [];
+      for (const country of data.countries ?? []) {
+        for (const ambit of country.ambits ?? []) {
+          for (const channel of ambit.channels ?? []) {
+            const streams = (channel.options ?? []).filter(option => option.url && /^https?:\/\//i.test(option.url)).map(option => ({ format: option.format || '', url: option.url! }));
+            if (!channel.name || !streams.length) continue;
+            const id = `${country.name ?? ''}|${ambit.name ?? ''}|${channel.name}|${streams[0].url}`;
+            radios.push({ id, name: channel.name, country: country.name ?? '', category: ambit.name ?? '', logo: channel.logo, website: channel.web, streams });
+          }
+        }
+      }
+      this.onlineRadios.set(radios);
+    } catch {
+      this.onlineRadiosError.set('No se pudo cargar el catálogo de radios. Comprueba la conexión e inténtalo de nuevo.');
+    } finally { this.onlineRadiosLoading.set(false); }
+  }
+
+  retryOnlineRadios(): void {
+    this.onlineRadios.set([]);
+    void this.loadOnlineRadios();
+  }
+
+  private readOnlineRadioFavorites(): string[] {
+    try { return JSON.parse(localStorage.getItem('ritmo-online-radio-favorites') || '[]') as string[]; }
+    catch { return []; }
+  }
+
+  isOnlineRadioFavorite(radio: OnlineRadio): boolean { return this.onlineRadioFavorites().includes(radio.id); }
+
+  toggleOnlineRadioFavorite(radio: OnlineRadio): void {
+    const next = this.isOnlineRadioFavorite(radio)
+      ? this.onlineRadioFavorites().filter(id => id !== radio.id)
+      : [...this.onlineRadioFavorites(), radio.id];
+    this.onlineRadioFavorites.set(next);
+    try { localStorage.setItem('ritmo-online-radio-favorites', JSON.stringify(next)); }
+    catch { this.notice.set('No se pudieron guardar los favoritos en este navegador.'); }
+  }
+
+  async playOnlineRadio(radio: OnlineRadio): Promise<void> {
+    const player = this.webAudio?.nativeElement;
+    if (!player) return;
+    if (this.browserTrack()?.track_id === `online-radio:${radio.id}` && !player.paused) {
+      player.pause();
+      return;
+    }
+    const request = ++this.browserRequest;
+    const preferred = [...radio.streams].sort((a, b) => this.radioFormatRank(a.format) - this.radioFormatRank(b.format));
+    const stream = preferred[0];
+    if (!stream) return;
+    this.browserLoading.set(true);
+    this.browserPosition.set(0);
+    this.browserDuration.set(0);
+    const item: QueueItem = {
+      index: -1,
+      track_id: `online-radio:${radio.id}`,
+      locked: true,
+      title: radio.name,
+      artist: `${radio.category} · ${radio.country}`,
+      artwork_url: radio.logo,
+    };
+    this.browserTrack.set(item);
+    this.updateMediaSession(item);
+    this.browserUrl.set(stream.url);
+    player.src = stream.url;
+    try { await player.play(); }
+    catch { if (request === this.browserRequest) this.browserAudioError(); }
+    finally { if (request === this.browserRequest) this.browserLoading.set(false); }
+  }
+
+  private radioFormatRank(format: string): number {
+    const value = format.toLowerCase();
+    if (value === 'mp3') return 0;
+    if (value === 'aac' || value === 'm4a') return 1;
+    if (value === 'stream') return 2;
+    if (value === 'm3u8' || value === 'hls') return 3;
+    return 4;
   }
 
   private async loadRadios(): Promise<void> {
