@@ -66,15 +66,18 @@ export class App implements OnDestroy {
     ).sort((a, b) => Number(favorites.has(b.id)) - Number(favorites.has(a.id)));
   });
   readonly podcasts = signal<Podcast[]>([]);
+  readonly podcastsWithFeedErrors = computed(() => this.podcasts().filter(podcast => !!podcast.last_error));
   readonly podcastEpisodes = signal<PodcastEpisode[]>([]);
   readonly podcastUrl = signal('');
   readonly podcastError = signal('');
   readonly podcastLoading = signal(false);
   readonly podcastHasMore = signal(false);
   private podcastRequest = 0;
+  private statisticsRequest = 0;
   readonly selectedPodcast = signal<number | null>(null);
   readonly statistics = signal<LibraryStatistics | null>(null);
   readonly statisticsLoading = signal(false);
+  readonly statisticsError = signal('');
   readonly radioSearch = signal('');
   readonly radioName = signal('');
   readonly selectedRadioArtists = signal<string[]>([]);
@@ -355,10 +358,17 @@ export class App implements OnDestroy {
   }
 
   private async loadStatistics(): Promise<void> {
+    const request = ++this.statisticsRequest;
     this.statisticsLoading.set(true);
-    try { this.statistics.set(await this.api.getLibraryStatistics()); }
-    catch (error) { this.error.set(this.apiMessage(error)); }
-    finally { this.statisticsLoading.set(false); }
+    this.statisticsError.set('');
+    try {
+      const result = await this.api.getLibraryStatistics();
+      if (request === this.statisticsRequest) this.statistics.set(result);
+    } catch (error) {
+      if (request === this.statisticsRequest) this.statisticsError.set(this.apiMessage(error));
+    } finally {
+      if (request === this.statisticsRequest) this.statisticsLoading.set(false);
+    }
   }
 
   openHome(): void { this.setRoute('inicio'); this.view.set('home'); this.selectedArtist.set(null); this.selectedAlbum.set(null); this.error.set(''); void this.loadArtists(''); void this.loadAlbums('', ''); }

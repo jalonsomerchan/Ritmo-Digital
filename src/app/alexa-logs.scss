@@ -56,3 +56,24 @@ pre { max-height: 460px; overflow: auto; padding: 15px; border: 1px solid #30393
   .log-detail { padding-inline: 10px; }
   .log-payloads { grid-template-columns: 1fr; }
 }
+
+/* Quiet, readable audit log */
+button { border-radius: 8px; font-weight: 500; background: #1b1e1b; }
+button:hover { background: #242824; }
+.logs-heading { margin: 4px 0 22px; }
+h1 { font-size: clamp(1.9rem, 3.2vw, 2.5rem); font-weight: 550; letter-spacing: -.025em; }
+.logs-toolbar { gap: 9px; color: #a1a7a2; }
+.logs-toolbar label { color: #c1c6c2; }
+.logs-toolbar > span { font-size: .75rem; }
+.logs-note { max-width: 76ch; margin: 13px 0 18px; font-size: .78rem; }
+.log-card { border-color: #292e2a; border-radius: 10px; background: #121513; }
+.log-summary { min-height: 76px; }
+.log-identity strong { font-size: .9rem; font-weight: 550; }
+.log-status { padding: 4px 8px; border-radius: 6px; color: #c8d2ca; background: #252a26; font-weight: 500; }
+.status-responded { color: #8fd2a1; background: #1a2a1f; }
+.status-error, .status-no_response { color: #e2a4a2; background: #2b1f20; }
+.status-pending { color: #d7c390; background: #28251c; }
+.logs-error { border-color: #483436; border-radius: 9px; background: #171315; }
+.logs-empty { padding-block: 28px; }
+.logs-empty h2 { color: #e1e4e1; font-weight: 500; }
+.log-payloads pre { border-color: #292e2a; border-radius: 8px; color: #d9dfda; background: #0e100f; }
