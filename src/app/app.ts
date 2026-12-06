@@ -7,7 +7,7 @@ import { AlexaLogs } from './alexa-logs';
 import { LibraryItemType, LibraryStatistics, MusicApiService, MusicRadio, Podcast, PodcastEpisode, QueueItem, RandomPreference, SearchEntity, SearchTrack } from './music-api.service';
 
 type SearchType = 'all' | 'track' | 'artist' | 'album' | 'playlist' | 'genre';
-type MainView = 'home' | 'search' | 'artists' | 'albums' | 'album' | 'radios' | 'online-radios' | 'podcasts' | 'podcast' | 'podcast-latest' | 'stats' | 'queue' | 'logs';
+type MainView = 'home' | 'search' | 'artists' | 'albums' | 'album' | 'radios' | 'radio-editor' | 'online-radios' | 'podcasts' | 'podcast' | 'podcast-latest' | 'stats' | 'queue' | 'logs';
 
 interface OnlineRadio {
   id: string;
@@ -203,7 +203,15 @@ export class App implements OnDestroy {
           else await this.openPodcasts();
           break;
         case 'emisoras-online': await this.openOnlineRadios(); break;
-        case 'radios': await this.openRadios(); break;
+        case 'radios':
+          if (id === 'crear') await this.openRadioEditor();
+          else if (/^\d+$/.test(id)) {
+            await this.loadRadios();
+            const radio = this.radios().find(item => String(item.id) === id);
+            if (radio) await this.openRadioEditor(radio);
+            else { this.error.set('No se encuentra esa radio.'); await this.openRadios(); }
+          } else await this.openRadios();
+          break;
         case 'estadisticas': await this.openStatistics(); break;
         case 'logs': this.openLogs(); break;
         case 'cola': this.openQueue(); break;
@@ -736,7 +744,16 @@ export class App implements OnDestroy {
     this.view.set('radios');
     this.radioSearch.set('');
     this.startNewRadio();
-    await Promise.all([this.loadArtists(''), this.loadRadios()]);
+    await this.loadRadios();
+  }
+
+  async openRadioEditor(radio?: MusicRadio): Promise<void> {
+    this.setRoute(radio ? `radios/${radio.id}` : 'radios/crear');
+    this.view.set('radio-editor');
+    this.radioSearch.set('');
+    if (radio) this.setRadioForEditing(radio);
+    else this.startNewRadio();
+    await this.loadArtists('');
   }
 
   async openOnlineRadios(): Promise<void> {
@@ -750,9 +767,7 @@ export class App implements OnDestroy {
     this.onlineRadiosLoading.set(true);
     this.onlineRadiosError.set('');
     try {
-      const response = await fetch('https://www.tdtchannels.com/lists/radio.json');
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      const data = await response.json() as { countries?: Array<{ name?: string; ambits?: Array<{ name?: string; channels?: Array<{ name?: string; logo?: string; web?: string; options?: Array<{ format?: string; url?: string }> }> }> }> };
+      const data = await this.api.getOnlineRadioCatalog();
       const radios: OnlineRadio[] = [];
       for (const country of data.countries ?? []) {
         for (const ambit of country.ambits ?? []) {
@@ -854,10 +869,19 @@ export class App implements OnDestroy {
     this.selectedRadioArtists.set([]);
   }
 
-  editRadio(radio: MusicRadio): void {
+  private setRadioForEditing(radio: MusicRadio): void {
     this.editingRadioId.set(radio.id);
     this.radioName.set(radio.name);
     this.selectedRadioArtists.set([...radio.artist_ids]);
+  }
+
+  editRadio(radio: MusicRadio): void { void this.openRadioEditor(radio); }
+
+  cancelRadioEditor(): void {
+    this.startNewRadio();
+    this.setRoute('radios');
+    this.view.set('radios');
+    this.error.set('');
   }
 
   toggleRadioArtist(id: string | undefined): void {
@@ -880,6 +904,8 @@ export class App implements OnDestroy {
       this.notice.set(`Radio «${name}» guardada.`);
       window.setTimeout(() => this.notice.set(''), 5000);
       this.startNewRadio();
+      this.setRoute('radios');
+      this.view.set('radios');
     } catch (error) { this.error.set(this.apiMessage(error)); }
     finally { this.savingRadio.set(false); }
   }

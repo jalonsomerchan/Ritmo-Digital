@@ -470,6 +470,110 @@ button:disabled { cursor: default; opacity: .45; }
   .content-wrap .button, .browser-player, .login-art *, .pair-screen * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
+/* Album detail at phone widths */
+.album-detail-view .collection-back { margin-bottom: 12px; }
+.album-detail-view .album-spotlight {
+  min-height: 0;
+  padding: 22px;
+  border-color: #292e2a;
+  border-radius: 14px;
+  background: #121513;
+  box-shadow: none;
+}
+.album-detail-view .album-spotlight .spotlight-copy h1 {
+  margin: 6px 0 8px;
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  font-weight: 550;
+  line-height: 1.05;
+  letter-spacing: -.03em;
+  overflow-wrap: normal;
+}
+.album-detail-view .album-spotlight .spotlight-actions .button { min-height: 40px; }
+.album-detail-view .album-spotlight .spotlight-actions .button.secondary {
+  border: 1px solid #343a35;
+  color: #b7beb8;
+  background: transparent;
+}
+.album-detail-view .album-spotlight .spotlight-actions .button.secondary:hover { color: #e2e6e3; background: #1b201c; }
+@media (max-width: 760px) {
+  .album-detail-view .collection-back { margin-bottom: 10px; }
+  .album-detail-view .album-spotlight { display: flow-root; padding: 14px; }
+  .album-detail-view .album-spotlight .spotlight-art {
+    float: left;
+    width: 76px;
+    margin: 0 12px 8px 0;
+    border-radius: 8px;
+    box-shadow: none;
+  }
+  .album-detail-view .album-spotlight .spotlight-copy { display: contents; }
+  .album-detail-view .album-spotlight .spotlight-copy .eyebrow { margin-top: 1px; }
+  .album-detail-view .album-spotlight .spotlight-copy h1 {
+    margin: 4px 0 6px;
+    font-size: clamp(1.7rem, 5vw, 2rem);
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+  }
+  .album-detail-view .album-spotlight .spotlight-copy > p:not(.eyebrow) { margin: 0; font-size: .73rem; }
+  .album-detail-view .album-spotlight .spotlight-actions {
+    clear: both;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .album-detail-view .album-spotlight .spotlight-actions .button { min-height: 42px; padding: 6px 9px; font-size: .7rem; line-height: 1.25; text-align: center; }
+  .album-detail-view .collection-track-list { margin-top: 18px; }
+  .album-detail-view .collection-track-list .result-row {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    grid-template-columns: 40px minmax(0, 1fr) 36px 32px;
+    gap: 8px;
+    padding-inline: 0;
+  }
+  .album-detail-view .collection-track-list .result-number,
+  .album-detail-view .collection-track-list .result-row .track-duration { display: none; }
+  .album-detail-view .collection-track-list .track-info { min-width: 0; }
+  .album-detail-view .collection-track-list .track-add-button { width: 32px; height: 32px; }
+  .album-detail-view .collection-track-list .track-menu-wrap { width: 32px; min-width: 32px; }
+  .album-detail-view .collection-track-list .track-menu-trigger { width: 30px; min-width: 30px; }
+}
+
+/* Artist radios: saved list and editor are separate destinations */
+.radio-list-heading { align-items: center; }
+.radio-list-heading .button { min-height: 42px; }
+.radio-list-section { display: block; padding: 18px 20px; border: 1px solid #ffffff14; border-radius: 12px; background: #141615; }
+.radio-list-section .radio-editor-head { margin-bottom: 10px; }
+.radio-list-section .radio-editor-head h2 { margin-top: 3px; }
+.radio-total { color: #a1a1a6; font-size: .75rem; }
+.radio-list-section .saved-radio { min-height: 72px; border-top: 1px solid #ffffff14; }
+.radio-list-section .saved-radio:first-of-type { border-top: 0; }
+.radio-list-section .saved-radio > div { gap: 5px; }
+.radio-list-empty { display: grid; justify-items: center; gap: 8px; padding: 38px 16px 24px; border-top: 1px solid #ffffff14; text-align: center; }
+.radio-list-empty .saved-radio-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 6px; }
+.radio-list-empty .saved-radio-icon svg { width: 22px; height: 22px; }
+.radio-list-empty h2 { margin: 0; font-size: 1.1rem; font-weight: 500; }
+.radio-list-empty p { max-width: 340px; margin: 0 0 8px; color: #a1a1a6; font-size: .83rem; line-height: 1.5; }
+.radio-editor-view .radio-back { width: fit-content; margin: 0 0 12px; color: #a1a1a6; text-align: left; }
+.radio-editor-view .radio-back:hover { color: #ededed; }
+.radio-editor-view > .page-heading { margin-bottom: 18px; }
+.radio-editor-page { width: min(100%, 820px); padding: 20px; border: 1px solid #ffffff14; border-radius: 12px; background: #141615; }
+.radio-editor-page .radio-artist-list { max-height: min(48dvh, 480px); }
+.radio-editor-page .radio-editor-footer { position: sticky; bottom: 0; padding: 12px 0 0; background: #141615; }
+@media (max-width: 760px) {
+  .radio-list-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .radio-list-heading .button { width: 100%; }
+  .radio-list-section { padding: 14px; }
+  .radio-list-section .radio-editor-head { align-items: flex-end; }
+  .radio-total { font-size: .68rem; }
+  .radio-list-section .saved-radio { gap: 8px; min-height: 66px; }
+  .radio-list-section .radio-play { min-height: 36px; padding-inline: 8px; font-size: .7rem; }
+  .radio-list-section .radio-edit { flex: 0 0 34px; width: 34px; height: 34px; }
+  .radio-editor-page { padding: 14px; }
+  .radio-editor-page .radio-editor-footer { margin-inline: -1px; }
+}
+
 .podcast-art { overflow: hidden; }
 .podcast-art img { width: 100%; height: 100%; object-fit: cover; }
 

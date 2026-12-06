@@ -95,6 +95,20 @@ export interface MusicRadio {
   artist_ids: string[];
 }
 
+export interface OnlineRadioCatalogChannel {
+  name?: string;
+  logo?: string;
+  web?: string;
+  options?: Array<{ format?: string; url?: string }>;
+}
+
+export interface OnlineRadioCatalog {
+  countries?: Array<{
+    name?: string;
+    ambits?: Array<{ name?: string; channels?: OnlineRadioCatalogChannel[] }>;
+  }>;
+}
+
 export interface SearchEntity {
   id?: string;
   name: string;
@@ -259,6 +273,12 @@ export class MusicApiService {
     return this.unwrap<{ items: MusicRadio[] }>(await firstValueFrom(
       this.http.get(this.url('radios'), { headers: await this.headers() }),
     )).items ?? [];
+  }
+
+  async getOnlineRadioCatalog(): Promise<OnlineRadioCatalog> {
+    return this.unwrap<OnlineRadioCatalog>(await firstValueFrom(
+      this.http.get(this.url('radios_online'), { headers: await this.headers() }),
+    ));
   }
 
   async saveRadio(radio: { name: string; artist_ids: string[]; radio_id?: number }): Promise<MusicRadio> {
